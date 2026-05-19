@@ -1,0 +1,76 @@
+/* ==========================================================================
+   1. RESET & BASE STYLES
+   ========================================================================== */
+* {
+  box-sizing: border-box; /* Ensures padding doesn't affect overall width */
+  margin: 0;
+  padding: 0;
+}
+
+/* ==========================================================================
+   2. RESPONSIVE TYPOGRAPHY
+   ========================================================================== */
+html {
+  /* * The clamp() function takes three values: (minimum, preferred, maximum).
+   * Here, the font is at least 16px (1rem). 
+   * It tries to scale dynamically based on the viewport width (0.9rem + 0.5vw).
+   * It will never grow larger than 20px (1.25rem).
+   * This guarantees readability on mobile without being overly huge on desktop!
+   */
+  font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  color: #333;
+}
+
+/* ==========================================================================
+   3. THE GRID SYSTEM (FLEXBOX)
+   ========================================================================== */
+
+/* The main wrapper to keep content centered and prevent it from stretching too far */
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.box {
+      background-color: #e2e8f0;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+    }
+
+/* The Row: This establishes the flexbox context */
+.row {
+  display: flex;
+  flex-wrap: wrap; /* Allows items to wrap to the next line if they run out of space */
+  margin: -0.5rem; /* Negative margin to offset the column padding below */
+}
+
+/* * Base Column Styles 
+ * The [class*="col-"] selector targets any class that contains "col-"
+ */
+[class*="col-"] {
+  padding: 0.5rem; /* Creates a "gutter" or gap between columns */
+  width: 100%;     /* MOBILE-FIRST: Everything defaults to 100% width! */
+}
+
+/* ==========================================================================
+   4. RESPONSIVE BREAKPOINTS (TABLET & DESKTOP)
+   ========================================================================== */
+
+/* Once the screen is 768px or wider, apply these specific width rules */
+@media (min-width: 768px) {
+  .col-full           { width: 100%; }
+  .col-half           { width: 50%; }
+  .col-third          { width: 33.3333%; }
+  .col-two-thirds     { width: 66.6666%; }
+  .col-quarter        { width: 25%; }
+  .col-three-quarters { width: 75%; }
+}
+/* Reusable Portfolio Drilldown link */
+.portfolio-drilldown-link { display:inline-flex; align-items:center; gap:8px; }
+.portfolio-drilldown-link svg { width:18px; height:18px; }

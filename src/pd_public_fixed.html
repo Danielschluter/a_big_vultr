@@ -1,0 +1,4171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PortfolioSight | Free Portfolio Drilldown Tool</title>
+    <meta name="description" content="Analyze your portfolio look-through exposure by ticker, sector, direct holdings, fund holdings, benchmark weight, and active weight.">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="portfolio-sight-favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Analytics placeholder: add Google Analytics, Plausible, Microsoft Clarity, or PostHog here before launch. -->
+    <style>
+:root {
+  --sidebar-bg: #111827;
+  --sidebar-text: #9CA3AF;
+  --sidebar-text-hover: #F3F4F6;
+
+  --bg-body: #F3F4F6;
+  --card-bg: #FFFFFF;
+
+  --text-primary: #1F2937;
+  --text-secondary: #6B7280;
+
+  --border-color: #E5E7EB;
+
+  --primary-color: #3B82F6;
+  --primary-hover: #2563EB;
+
+  --success-color: #10B981;
+  --success-dark: #047857;
+
+  --danger-color: #EF4444;
+  --danger-dark: #B91C1C;
+
+  --warning-color: #F59E0B;
+
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 64px;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+
+  --radius: 8px;
+
+  --font: "Inter", sans-serif;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+  --table-min-width: 100%;
+  --table-columns:
+    minmax(78px, 0.7fr)
+    minmax(80px, 0.65fr)
+    minmax(170px, 1.7fr)
+    minmax(130px, 1.1fr)
+    62px
+    minmax(92px, 0.8fr)
+    minmax(76px, 0.7fr)
+    minmax(86px, 0.75fr)
+    minmax(76px, 0.7fr)
+    minmax(92px, 0.8fr);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg-body);
+}
+
+body {
+  font-family: var(--font);
+  background-color: var(--bg-body);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  overflow-x: hidden;
+}
+
+/* --- SIDEBAR --- */
+
+aside {
+  width: var(--sidebar-width);
+  background-color: var(--sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-right: 1px solid #374151;
+  transition: width 0.25s ease, transform 0.25s ease;
+  overflow: hidden;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 100;
+}
+
+aside.collapsed {
+  width: var(--sidebar-collapsed-width);
+}
+
+.brand {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 0 24px;
+  color: white;
+  font-weight: 700;
+  font-size: 1.25rem;
+  border-bottom: 1px solid #1F2937;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.brand-text a {
+  all: unset;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.brand-text span {
+  color: var(--primary-color);
+}
+
+.brand-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: white;
+}
+
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex: 0 0 28px;
+}
+
+aside.collapsed .brand-link {
+  justify-content: center;
+}
+
+aside.collapsed .brand-text {
+  display: none;
+}
+
+.toggle-btn,
+.hamburger {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, background 0.2s, transform 0.25s ease;
+  flex-shrink: 0;
+  margin: 0;
+  width: auto;
+}
+
+.toggle-btn {
+  color: var(--sidebar-text);
+}
+
+.toggle-btn:hover {
+  color: white;
+  background: #1F2937;
+}
+
+.toggle-btn svg,
+.hamburger svg {
+  width: 20px;
+  height: 20px;
+}
+
+nav {
+  padding: 16px;
+  flex: 1;
+}
+
+nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  color: var(--sidebar-text);
+  text-decoration: none;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: color 0.2s, background-color 0.2s;
+  white-space: nowrap;
+}
+
+nav a:hover,
+nav a.active {
+  background-color: #1F2937;
+  color: var(--sidebar-text-hover);
+  /*border-bottom: 2px solid var(--primary-color);*/
+}
+
+nav a.active {
+  border-bottom: 2px solid var(--primary-color);
+}
+
+nav a.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  /*width: 3px;*/
+  border-radius: 999px;
+  background: var(--primary-color);
+}
+
+nav a svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  display: block;
+}
+
+/* --- COLLAPSED SIDEBAR FIXES --- */
+
+aside.collapsed .brand {
+  justify-content: center;
+  padding: 0;
+}
+
+aside.collapsed .brand-text,
+aside.collapsed nav a span {
+  opacity: 0;
+  width: 0;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+aside.collapsed .toggle-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin: 0 auto;
+  transform: rotate(180deg);
+}
+
+aside.collapsed nav {
+  padding: 16px 12px;
+}
+
+aside.collapsed nav a {
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  margin: 0 auto 6px;
+  gap: 0;
+}
+
+aside.collapsed nav a svg {
+  margin: 0;
+}
+
+aside.collapsed nav a.active::before {
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+}
+
+/* --- MOBILE SIDEBAR --- */
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 99;
+}
+
+.sidebar-overlay.active {
+  display: block;
+}
+
+.hamburger {
+  display: none;
+  color: var(--text-primary);
+}
+
+.hamburger:hover {
+  background: #F3F4F6;
+}
+
+h1 {
+  line-height: 1.7;
+}
+
+/* --- MAIN CONTENT --- */
+
+main {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  overflow: visible;
+}
+
+header {
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
+  padding: 12px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 101;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-title h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.header-title p {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.content-container {
+  padding: 24px;
+  max-width: none;
+  margin: 0;
+  width: 100%;
+}
+
+/* --- CARDS / LAYOUT --- */
+
+.panel-row {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.analytics-row {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.55fr);
+  align-items: stretch;
+  width: 100%;
+}
+
+.panel-full {
+  margin-bottom: 16px;
+  width: 100%;
+}
+
+.card {
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 24px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-header {
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.card-subtitle {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+/* --- ONE-PAGE LANDING / MONETIZATION SECTIONS --- */
+
+.hero-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr);
+  gap: 24px;
+  align-items: stretch;
+  background:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.16), transparent 34%),
+    var(--card-bg);
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: var(--primary-color);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+
+.hero-title {
+  font-size: clamp(1.9rem, 3.2vw, 3.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  color: var(--text-primary);
+  margin-bottom: 14px;
+}
+
+.hero-copy {
+  max-width: 760px;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.hero-actions .btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.feature-list {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.feature-pill {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.feature-pill strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  margin-bottom: 3px;
+}
+
+.feature-pill span {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.ad-slot {
+  border: 1px dashed #CBD5E1;
+  border-radius: 10px;
+  background: repeating-linear-gradient(135deg, #F8FAFC, #F8FAFC 10px, #F1F5F9 10px, #F1F5F9 20px);
+  color: #64748B;
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.ad-slot span {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-top: 4px;
+  color: #94A3B8;
+}
+
+.ad-slot.ad-leaderboard {
+  min-height: 112px;
+  margin-bottom: 16px;
+}
+
+.ad-slot.ad-sidebar {
+  min-height: 300px;
+  position: sticky;
+  top: 88px;
+}
+
+.ad-slot.ad-inline {
+  min-height: 140px;
+  margin-bottom: 16px;
+}
+
+.tool-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.tool-main,
+.ad-rail {
+  min-width: 0;
+}
+
+.explainer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.explainer-card {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 16px;
+  background: #FFFFFF;
+}
+
+.explainer-card h4 {
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.explainer-card p,
+.disclosure-text {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+.disclosure-text strong {
+  color: var(--text-primary);
+}
+
+.sample-portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+
+.sample-portfolio-card {
+  text-align: left;
+  background: #F8FAFC;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.sample-portfolio-card:hover {
+  background: #EFF6FF;
+  border-color: var(--primary-color);
+}
+
+.sample-portfolio-card strong {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+
+.sample-portfolio-card span {
+  display: block;
+  /*color: var(--text-secondary);*/
+  color: #dfdfdf;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.mobile-summary-grid {
+  display: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mobile-summary-card {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 12px;
+}
+
+.mobile-summary-label {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mobile-summary-value {
+  color: var(--text-primary);
+  font-family: var(--mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.loading-steps {
+  display: none;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #BFDBFE;
+  border-radius: 10px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.loading-steps.is-visible {
+  display: block;
+}
+
+.site-footer {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  text-align: center;
+  padding: 8px 0 18px;
+}
+
+/* --- FORM CONTROLS --- */
+
+.input-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+label,
+.input-group label,
+.section-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.form-control,
+input[type="text"] {
+  padding: 8px 12px;
+  border: 1px solid #D1D5DB;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  background: white;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  font-family: var(--font);
+  min-width: 0;
+  width: 100%;
+}
+
+.form-control:focus,
+input[type="text"]:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* --- BUTTONS --- */
+
+.btn,
+button {
+  border: 1px solid transparent;
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s,
+    transform 0.15s;
+  font-family: var(--font);
+  margin: 0;
+}
+
+.btn:active,
+button:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.btn-secondary,
+button.green {
+  background: #FFFFFF;
+  color: #374151;
+  border-color: #D1D5DB;
+}
+
+.btn-secondary:hover,
+button.green:hover {
+  background: #F9FAFB;
+  border-color: #9CA3AF;
+}
+
+.btn-success {
+  background: #ECFDF5;
+  color: var(--success-dark);
+  border-color: #A7F3D0;
+}
+
+.btn-success:hover {
+  background: #D1FAE5;
+  border-color: #6EE7B7;
+}
+
+.btn-danger-soft {
+  background: #FEF2F2;
+  color: var(--danger-dark);
+  border-color: #FECACA;
+}
+
+.btn-danger-soft:hover {
+  background: #FEE2E2;
+  border-color: #FCA5A5;
+}
+
+/* Fallback for plain buttons without a specific class */
+button:not(.toggle-btn):not(.hamburger):not(.btn-secondary):not(.btn-success):not(.btn-danger-soft):not(.green) {
+  background-color: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+button:not(.toggle-btn):not(.hamburger):not(.btn-secondary):not(.btn-success):not(.btn-danger-soft):not(.green):hover {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+/* --- SOURCE INPUT AREA --- */
+
+.source-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.public-source-grid {
+  grid-template-columns: 1fr;
+}
+
+.public-csv-card {
+  max-width: none;
+}
+
+.account-picker-card,
+.csv-upload-card {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+  background: #FFFFFF;
+}
+
+.account-picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.account-toolbar,
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.account-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: #F9FAFB;
+  color: var(--text-primary);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.account-option:hover {
+  border-color: var(--primary-color);
+  background: #EFF6FF;
+}
+
+.account-option input {
+  accent-color: var(--primary-color);
+}
+
+.account-state,
+.hint,
+.csv-hint,
+#txtHint {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+#txtHint {
+  color: var(--success-color);
+  font-weight: 600;
+}
+
+.csv-hint {
+  margin-top: 8px;
+}
+
+.csv-hint code {
+  color: var(--primary-color);
+  font-family: var(--mono);
+}
+
+/* Account loading pulse */
+
+#accountState.is-loading {
+  color: var(--primary-color);
+  font-weight: 600;
+  animation: accountStatePulse 1.15s ease-in-out infinite;
+}
+
+@keyframes accountStatePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.csv-upload-card input[type="file"] {
+  width: 100%;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+
+.csv-upload-card input[type="file"]::file-selector-button {
+  background: white;
+  border: 1px solid #D1D5DB;
+  color: var(--text-primary);
+  padding: 7px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-right: 10px;
+}
+
+.csv-upload-card input[type="file"]::file-selector-button:hover {
+  background: #F9FAFB;
+}
+
+/* --- POSITION INPUT TABLE --- */
+
+.manual-positions-card {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+  background: #FFFFFF;
+  margin-bottom: 16px;
+}
+
+.custom-benchmark-card {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+  background: #FFFFFF;
+  margin-bottom: 16px;
+}
+
+.custom-benchmark-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.benchmark-summary {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-family: var(--mono);
+}
+
+.benchmark-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.benchmark-actions-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.custom-benchmark-card .position-input-table .benchmark-ticker-input {
+  text-transform: uppercase;
+  color: var(--primary-color);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .custom-benchmark-header,
+  .benchmark-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .benchmark-actions-left {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.manual-positions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.position-table-wrap {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.position-input-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.position-input-table th,
+.position-input-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  background: #FFFFFF;
+}
+
+.position-input-table th {
+  background: #F9FAFB;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: left;
+}
+
+.position-input-table th:nth-child(2),
+.position-input-table td:nth-child(2) {
+  width: 170px;
+}
+
+.position-input-table th:nth-child(3),
+.position-input-table td:nth-child(3) {
+  width: 92px;
+  text-align: right;
+}
+
+.position-input-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.position-input-table input {
+  width: 100%;
+  border: 1px solid #D1D5DB;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.position-input-table input:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+}
+
+.position-input-table .position-ticker-input {
+  text-transform: uppercase;
+  color: var(--primary-color);
+  font-weight: 700;
+}
+
+.position-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.position-actions-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.position-remove-btn {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+}
+
+.position-summary {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-family: var(--mono);
+}
+
+.legacy-comma-inputs {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .manual-positions-header,
+  .position-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .position-actions-left {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .position-table-wrap {
+    overflow-x: auto;
+  }
+
+  .position-input-table {
+    min-width: 480px;
+  }
+}
+
+/* --- DEBUG PANEL --- */
+
+.debug-panel {
+  display: none;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: #111827;
+  color: #D1D5DB;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 220px;
+}
+
+.debug-panel.is-visible {
+  display: block;
+}
+
+.loader {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  padding: 20px;
+  text-align: center;
+}
+
+#combined-holdings {
+  scroll-margin-top: 120px;
+}
+
+/* --- CHARTS --- */
+
+#sectorWeightChart,
+#assetAllocationChart {
+  width: 100%;
+  min-height: 380px;
+}
+
+#assetAllocationChart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- VIRTUAL HOLDINGS TABLE --- */
+
+.table-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tbl-container {
+  height: 620px;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  position: relative;
+  background: white;
+  width: 100%;
+}
+
+.tbl-container::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.tbl-container::-webkit-scrollbar-track {
+  background: #F3F4F6;
+  border-radius: 4px;
+}
+
+.tbl-container::-webkit-scrollbar-thumb {
+  background: #9CA3AF;
+  border-radius: 4px;
+}
+
+.tbl-container::-webkit-scrollbar-thumb:hover {
+  background: #6B7280;
+}
+
+.header-row,
+.virtual-scroll-content,
+.div-row {
+  width: 100%;
+  min-width: var(--table-min-width);
+}
+
+.table-grid {
+  display: grid;
+  grid-template-columns: var(--table-columns);
+  align-items: center;
+}
+
+.header-row {
+  position: sticky;
+  top: 0;
+  background: #F9FAFB;
+  z-index: 20;
+  font-weight: 700;
+  height: 46px;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.virtual-scroll-content {
+  position: relative;
+}
+
+.div-row {
+  min-height: 40px;
+  height: 40px;
+  border-left: none;
+  background: white;
+}
+
+.holding-row {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.header-row > div,
+.div-row > div {
+  min-width: 0;
+  color: var(--text-primary);
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-color);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Header cells */
+
+.header-row > div {
+  height: 46px;
+  line-height: 46px;
+  background: #F9FAFB;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Body cells: flex prevents empty cells from collapsing visually */
+
+.div-row > div {
+  min-height: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  line-height: 1.2;
+}
+
+/* Text columns */
+
+.header-row > div:nth-child(-n + 4),
+.div-row > div:nth-child(-n + 5) {
+  text-align: left;
+}
+
+.div-row > div:nth-child(-n + 5) {
+  justify-content: flex-start;
+}
+
+/* Numeric columns */
+
+.div-row > div:nth-child(n + 6) {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* Prevent empty cells like Direct from visually collapsing */
+
+.div-row > div:empty::after {
+  content: "";
+  display: inline-block;
+  min-height: 1px;
+}
+
+.holding-row:hover > div {
+  background-color: #F3F5F7;
+}
+
+.holding-row > div:nth-child(1),
+.holding-row > div:nth-child(2) {
+  color: var(--primary-color);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.holding-row > div:nth-child(3) {
+  font-family: var(--font);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.holding-row > div:nth-child(4) {
+  color: var(--text-secondary);
+  font-family: var(--font);
+}
+
+.holding-row > div:nth-child(9) {
+  color: var(--success-color);
+  font-weight: 700;
+}
+
+/* Source rows */
+
+.source-row > div {
+  background-color: #F9FAFB;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  min-height: 40px;
+  height: 40px;
+}
+
+.source-row > div:nth-child(3) {
+  justify-content: flex-start;
+  padding-left: 30px;
+  color: var(--text-secondary);
+  font-family: var(--mono);
+}
+
+.source-row > div:nth-child(7),
+.source-row > div:nth-child(8),
+.source-row > div:nth-child(9) {
+  color: var(--success-color);
+  font-weight: 600;
+}
+
+.expand-toggle {
+  display: inline-block;
+  width: 18px;
+  color: var(--text-secondary);
+  font-weight: 800;
+}
+
+.sort-indicator {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--primary-color);
+}
+
+.asset-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-family: var(--mono);
+  background: #EFF6FF;
+  color: var(--primary-color);
+}
+
+/* Existing holdings-loading pulse */
+
+.new-class {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+
+/* --- ACTIVE WEIGHT SUMMARY CARD --- */
+
+.active-weight-card {
+  gap: 18px;
+}
+
+.active-weight-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.42fr) minmax(0, 0.58fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.active-weight-score {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #F8FAFC, #FFFFFF);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 180px;
+}
+
+.active-weight-label {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.active-weight-value {
+  color: var(--text-primary);
+  font-family: var(--mono);
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  margin: 12px 0;
+}
+
+.active-weight-badge {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 7px 11px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.active-weight-description {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  margin-top: 10px;
+}
+
+.active-weight-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.active-weight-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #DBEAFE 0%, #DBEAFE 20%, #BFDBFE 20%, #BFDBFE 40%, #93C5FD 40%, #93C5FD 60%, #60A5FA 60%, #60A5FA 80%, #2563EB 80%, #2563EB 100%);
+}
+
+.active-weight-marker {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 22px;
+  border-radius: 999px;
+  background: #111827;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.85);
+}
+
+.active-weight-ranges {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.active-weight-range {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 10px;
+  background: #FFFFFF;
+}
+
+.active-weight-range.is-current {
+  border-color: var(--primary-color);
+  background: #EFF6FF;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.14);
+}
+
+.active-weight-range strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  margin-bottom: 3px;
+}
+
+.active-weight-range span {
+  display: block;
+  color: var(--text-secondary);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+
+.active-weight-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.active-weight-meta-item {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #F9FAFB;
+  padding: 10px;
+}
+
+.active-weight-meta-item span {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.active-weight-meta-item strong {
+  display: block;
+  color: var(--text-primary);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  margin-top: 5px;
+}
+
+@media (max-width: 900px) {
+  .active-weight-layout,
+  .active-weight-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .active-weight-ranges {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- RESPONSIVE --- */
+
+
+@media (max-width: 1180px) {
+  .tool-layout,
+  .analytics-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ad-slot.ad-sidebar {
+    position: static;
+    min-height: 110px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .panel-row,
+  .source-grid,
+  .hero-card,
+  .explainer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --table-min-width: 1180px;
+  }
+
+  aside {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: var(--sidebar-width) !important;
+    transform: translateX(-100%);
+    z-index: 100;
+  }
+
+  aside.mobile-open {
+    transform: translateX(0);
+  }
+
+  .hamburger {
+    display: flex;
+  }
+
+  .header-left {
+    flex: 1;
+  }
+
+  .controls {
+    width: 100%;
+    order: 3;
+    justify-content: flex-start;
+  }
+
+  .controls .btn,
+  .controls button {
+    flex: 1;
+  }
+
+  .content-container {
+    padding: 16px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .input-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .account-picker-header {
+    flex-direction: column;
+  }
+
+  .account-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tbl-container {
+    height: 560px;
+  }
+
+  .mobile-summary-grid {
+    display: grid;
+  }
+}
+
+
+@media (max-width: 480px) {
+  header {
+    padding: 10px 16px;
+    z-index: 80;
+  }
+
+  .content-container {
+    padding: 12px;
+  }
+
+  .form-control,
+  input[type="text"] {
+    font-size: 16px;
+  }
+
+  .controls .btn,
+  .controls button {
+    flex: 1 1 100%;
+  }
+}
+ 
+/* --- FINAL LAYOUT POLISH: COLLAPSED SIDEBAR + MOBILE HEADER --- */
+
+/* Desktop collapsed sidebar: stack logo and toggle so they do not collide */
+@media (min-width: 769px) {
+  aside.collapsed .brand {
+    height: 112px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+  }
+
+  aside.collapsed .brand-link {
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+  }
+
+  aside.collapsed .brand-logo {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+
+  aside.collapsed .brand-text {
+    display: none;
+  }
+
+  aside.collapsed .toggle-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid rgba(156, 163, 175, 0.16);
+    background: rgba(31, 41, 55, 0.72);
+    transform: rotate(180deg);
+  }
+
+  aside.collapsed .toggle-btn:hover {
+    background: #1F2937;
+  }
+
+  aside.collapsed nav {
+    padding-top: 14px;
+  }
+}
+
+/* Mobile: header should not stay pinned over the page content */
+@media (max-width: 768px) {
+  header {
+    position: static;
+    top: auto;
+    z-index: auto;
+    padding: 14px 16px;
+    align-items: flex-start;
+  }
+
+  .header-left {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .header-title h1 {
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  .header-title p {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .controls .btn,
+  .controls button {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 10px;
+    flex: initial;
+    font-size: 0.84rem;
+  }
+
+  .content-container {
+    padding-top: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .controls .btn,
+  .controls button {
+    flex: initial;
+  }
+}
+
+    
+/* Ensure the sidebar toggle drops below the logo when collapsed */
+aside.collapsed .brand {
+  height: 96px;
+  min-height: 96px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+aside.collapsed .brand-link {
+  width: 40px;
+  height: 32px;
+  justify-content: center;
+  gap: 0;
+}
+
+aside.collapsed .toggle-btn {
+  order: 2;
+  width: 40px;
+  height: 34px;
+  padding: 0;
+  margin: 0 auto;
+  transform: rotate(180deg);
+}
+
+</style>
+</head>
+
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+  <aside id="sidebar">
+  <div class="brand">
+    <a class="brand-link" href="/">
+      <img src="portfolio-sight-favicon.svg" alt="PortfolioSight logo" class="brand-logo">
+      <span class="brand-text">Portfolio<span>Sight</span></span>
+    </a>
+    <button class="toggle-btn" id="sidebarToggle" onclick="toggleSidebar()" title="Toggle sidebar" type="button">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+      </svg>
+    </button>
+  </div>
+  <nav aria-label="Primary">
+    <a href="#portfolio-drilldown" class="active" title="Portfolio Drilldown">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+        <path d="m2 17 10 5 10-5" />
+        <path d="m2 12 10 5 10-5" />
+      </svg>
+      <span>Portfolio Drilldown</span>
+    </a>
+    <a href="about.html">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 21a9 9 0 100-18 9 9 0 000 18z" />
+      </svg>
+      <span>About</span>
+    </a>
+    <a href="privacy.html">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z" />
+      </svg>
+      <span>Privacy</span>
+    </a>
+    <a href="terms.html">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6M9 16h6M7 4h10a2 2 0 012 2v14H5V6a2 2 0 012-2z" />
+      </svg>
+      <span>Terms</span>
+    </a>
+    <a href="disclaimer.html">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+      </svg>
+      <span>Disclaimer</span>
+    </a>
+    <a href="contact.html">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z" />
+      </svg>
+      <span>Contact</span>
+    </a>
+  </nav>
+</aside>
+
+  <main>
+    <header>
+      <div class="header-left">
+        <button class="hamburger" id="hamburgerBtn" onclick="openMobileSidebar()" title="Open menu" type="button">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="header-title">
+          <h1>Portfolio Drilldown</h1>
+          <p>Look through funds, stocks, sectors, and benchmark active weights</p>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" onclick="showHint()">Analyze Portfolio</button>
+<button class="btn btn-secondary" onclick="expandAllRows()">Expand All</button>
+<button class="btn btn-secondary" onclick="collapseAllRows()">Collapse All</button>
+<button class="btn btn-success" onclick="exportTableToCSV('holdings_data.csv')">Export CSV</button>
+      </div>
+    </header>
+
+    <div class="content-container">
+
+      <section class="panel-full card hero-card">
+        <div>
+          <div class="hero-eyebrow">Free Portfolio Look-Through Tool</div>
+          <h2 class="hero-title">See what you really own beneath your funds and stocks.</h2>
+          <p class="hero-copy">PortfolioSight breaks a portfolio into underlying holdings, direct exposure, fund exposure, sector weights, benchmark weights, and active weights. Enter tickers manually or upload a simple CSV to drill into your portfolio in one place.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#portfolio-drilldown">Start Analysis</a>
+            <a class="btn btn-secondary" href="#how-it-works">How It Works</a>
+          </div>
+        </div>
+        <div class="feature-list" aria-label="Tool highlights">
+          <div class="feature-pill"><strong>Look-through exposure</strong><span>Separate direct holdings from fund-level exposure.</span></div>
+          <div class="feature-pill"><strong>Benchmark comparison</strong><span>Review benchmark weight and active weight by holding.</span></div>
+          <div class="feature-pill"><strong>Sector drilldown</strong><span>Compare portfolio sector weights against the benchmark.</span></div>
+        </div>
+      </section>
+
+      <div class="ad-slot ad-leaderboard" aria-label="Advertisement placeholder">
+        Advertisement
+        <span>Leaderboard placeholder – 728x90 / responsive ad unit</span>
+      </div>
+
+      <section class="panel-full card" id="how-it-works">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">How the Portfolio Drilldown Works</h3>
+            <p class="card-subtitle">A simple workflow for seeing your true portfolio exposure.</p>
+          </div>
+        </div>
+        <div class="explainer-grid">
+          <div class="explainer-card">
+            <h4>1. Add holdings</h4>
+            <p>Enter ticker and weight pairs or upload a CSV. Weights can be entered as decimals or percentages.</p>
+          </div>
+          <div class="explainer-card">
+            <h4>2. Analyze exposure</h4>
+            <p>The tool combines direct stock positions with underlying fund holdings to estimate aggregate security and sector exposure.</p>
+          </div>
+          <div class="explainer-card">
+            <h4>3. Compare active weights</h4>
+            <p>Review portfolio weight, benchmark weight, and active weight to spot concentrations, gaps, and unintended bets.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="tool-layout" id="portfolio-drilldown">
+        <div class="tool-main">
+      <div class="panel-full card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Inputs</h3>
+            <p class="card-subtitle">Upload a CSV or manually enter ticker/weight pairs.</p>
+          </div>
+        </div>
+
+        <div class="legacy-comma-inputs" aria-hidden="true">
+          <input type="hidden" id="fname" name="fname" value="VOO,IWB" />
+          <input type="hidden" id="lname" name="lname" value="0.7,0.3" />
+          <input type="hidden" id="benchmarkTickers" name="benchmarkTickers" value="ITOT" />
+          <input type="hidden" id="benchmarkWeights" name="benchmarkWeights" value="1.0" />
+        </div>
+
+        <div class="manual-positions-card">
+          <div class="manual-positions-header">
+            <div>
+              <div class="section-label">Manual Positions</div>
+              <p class="hint">Enter one fund, ETF, stock, or ticker per row with its portfolio weight. These rows replace the old comma-separated Funds and Weights fields.</p>
+            </div>
+            <div class="position-summary" id="positionSummary">0 positions</div>
+          </div>
+
+          <div class="sample-portfolio-grid" aria-label="Example portfolios">
+            <button type="button" class="sample-portfolio-card" onclick="applySamplePortfolio('balanced')">
+              <strong>Load 60/40 Portfolio</strong>
+              <span>Simple stock/bond ETF mix for testing the workflow.</span>
+            </button>
+            <button type="button" class="sample-portfolio-card" onclick="applySamplePortfolio('megaCap')">
+              <strong>Load Mega-Cap Tech</strong>
+              <span>Large-cap stock basket to stress concentration exposure.</span>
+            </button>
+            <button type="button" class="sample-portfolio-card" onclick="applySamplePortfolio('factor')">
+              <strong>Load Factor Tilt</strong>
+              <span>ETF mix with value, quality, momentum, and small-cap tilts.</span>
+            </button>
+            <button type="button" class="sample-portfolio-card" onclick="applySamplePortfolio('buffettStyle')">
+              <strong>Load Quality Compounders</strong>
+              <span>Individual-stock sample inspired by durable business models.</span>
+            </button>
+          </div>
+
+          <div class="position-table-wrap">
+            <table class="position-input-table" aria-label="Manual fund and weight inputs">
+              <thead>
+                <tr>
+                  <th>Fund / Ticker</th>
+                  <th>Weight</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="positionRows"></tbody>
+            </table>
+          </div>
+
+          <div class="position-actions">
+            <div class="position-actions-left">
+              <button type="button" class="btn btn-secondary" onclick="addPositionRow()">Add Row</button>
+              <button type="button" class="btn btn-secondary" onclick="normalizePositionWeights()">Normalize to 100%</button>
+              <button type="button" class="btn btn-danger-soft" onclick="clearPositionRows()">Clear Rows</button>
+            </div>
+            <p class="hint">Use decimals like <code>0.70</code> / <code>0.30</code>, or percentages like <code>70%</code> / <code>30%</code>.</p>
+          </div>
+        </div>
+
+        <div class="custom-benchmark-card">
+          <div class="custom-benchmark-header">
+            <div>
+              <div class="section-label">Custom Benchmark Index</div>
+              <p class="hint">Enter ETF/fund tickers and weights to build a custom benchmark from SEC N-PORT holdings. This replaces the default ITOT-only benchmark weights when you run the analysis.</p>
+            </div>
+            <div class="benchmark-summary" id="benchmarkSummary">Default: ITOT 100%</div>
+          </div>
+
+          <div class="position-table-wrap">
+            <table class="position-input-table benchmark-input-table" aria-label="Custom benchmark fund and weight inputs">
+              <thead>
+                <tr>
+                  <th>Benchmark Fund / Ticker</th>
+                  <th>Weight</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkRows"></tbody>
+            </table>
+          </div>
+
+          <div class="benchmark-actions">
+            <div class="benchmark-actions-left">
+              <button type="button" class="btn btn-secondary" onclick="addBenchmarkRow()">Add Benchmark Row</button>
+              <button type="button" class="btn btn-secondary" onclick="normalizeBenchmarkWeights()">Normalize to 100%</button>
+              <button type="button" class="btn btn-secondary" onclick="loadDefaultBenchmark()">Use ITOT Default</button>
+              <button type="button" class="btn btn-danger-soft" onclick="clearBenchmarkRows()">Clear Benchmark</button>
+            </div>
+            <p class="hint">Example: <code>ITOT,0.70</code> and <code>VXUS,0.30</code>. Leave blank to use the backend's default benchmark data.</p>
+          </div>
+        </div>
+
+        <div class="source-grid public-source-grid">
+          <div class="csv-upload-card public-csv-card">
+            <div class="section-label">Upload CSV</div>
+            <input type="file" id="csvUpload" accept=".csv,text/csv" />
+            <p class="hint csv-hint">CSV format: <code>Ticker,Weight</code>. Headers are allowed. Example: <code>VOO,0.70</code></p>
+          </div>
+        </div>
+      </div>
+        </div>
+        <aside class="ad-rail" aria-label="Sponsored content" style="background-color:rgba(0,0,0,0) !important; border: none;">
+          <div class="ad-slot ad-sidebar">
+            Advertisement
+            <span>Sidebar placeholder – 300x250 / 300x600 ad unit</span>
+          </div>
+        </aside>
+      </div>
+
+      <section class="panel-full card active-weight-card" id="activeWeightCard">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Active Weight Profile</h3>
+            <p class="card-subtitle">Active Share estimates how different the portfolio is from the benchmark based on security-level active weights.</p>
+          </div>
+        </div>
+        <div class="active-weight-layout">
+          <div class="active-weight-score">
+            <div>
+              <div class="active-weight-label">Estimated Active Share</div>
+              <div class="active-weight-value" id="activeShareValue">-</div>
+              <div class="active-weight-badge" id="activeShareCategory">Run analysis</div>
+            </div>
+            <p class="active-weight-description" id="activeShareDescription">After the holdings analysis runs, this card will classify the portfolio from closet indexer to highly active using the selected benchmark index.</p>
+          </div>
+
+          <div class="active-weight-details">
+            <div class="active-weight-bar" aria-label="Active share scale">
+              <div class="active-weight-marker" id="activeShareMarker" style="left: 0%;"></div>
+            </div>
+
+            <div class="active-weight-ranges" id="activeShareRanges">
+              <div class="active-weight-range" data-min="0" data-max="20"><strong>Closet Indexer</strong><span>0%–20%</span></div>
+              <div class="active-weight-range" data-min="20" data-max="40"><strong>Benchmark Aware</strong><span>20%–40%</span></div>
+              <div class="active-weight-range" data-min="40" data-max="60"><strong>Moderately Active</strong><span>40%–60%</span></div>
+              <div class="active-weight-range" data-min="60" data-max="80"><strong>Highly Active</strong><span>60%–80%</span></div>
+              <div class="active-weight-range" data-min="80" data-max="100"><strong>Unconstrained</strong><span>80%+</span></div>
+            </div>
+
+            <div class="active-weight-meta">
+              <div class="active-weight-meta-item"><span>Gross Active Weight</span><strong id="grossActiveWeightValue">–</strong></div>
+              <div class="active-weight-meta-item"><span>Benchmark Coverage</span><strong id="benchmarkCoverageValue">–</strong></div>
+              <div class="active-weight-meta-item"><span>Compared Holdings</span><strong id="activeComparedHoldingsValue">–</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="analytics-row">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Equity Sector Weights</h3>
+              <p class="card-subtitle">Sector weights are shown as a percent of equity exposure only. Bonds and cash-like holdings are excluded here and shown in Asset Allocation.</p>
+            </div>
+          </div>
+          <div id="sectorWeightChartLoader" class="loader">Run the holdings analysis to render the equity sector chart.</div>
+          <div id="sectorWeightChart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Asset Allocation</h3>
+              <p class="card-subtitle">Total portfolio weight grouped by N-PORT asset category, so bond exposure shows separately instead of being forced into sector buckets.</p>
+            </div>
+          </div>
+          <div id="assetAllocationChartLoader" class="loader">Run the holdings analysis to render the asset allocation chart.</div>
+          <div id="assetAllocationChart"></div>
+        </div>
+      </div>
+
+      <div class="panel-full card" id="combined-holdings">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Combined Holdings</h3>
+            <p class="card-subtitle">Click a main holding row to expand or collapse its source rows.</p>
+          </div>
+        </div>
+        <div class="mobile-summary-grid" aria-label="Mobile result summary">
+          <div class="mobile-summary-card">
+            <div class="mobile-summary-label">Holdings</div>
+            <div class="mobile-summary-value" id="mobileHoldingCount">–</div>
+          </div>
+          <div class="mobile-summary-card">
+            <div class="mobile-summary-label">Status</div>
+            <div class="mobile-summary-value" id="mobileAnalysisStatus">Ready</div>
+          </div>
+        </div>
+        <div class="table-status">
+          <p class="hint">Holdings: <span id="txtHint"></span></p>
+        </div>
+        <div id="loadingSteps" class="loading-steps" aria-live="polite"></div>
+        <div class="tbl-container">
+          <div class="header-row table-grid" id="dynamicHeader"></div>
+          <div class="virtual-scroll-content"></div>
+        </div>
+      </div>
+
+      <div class="ad-slot ad-inline" aria-label="Advertisement placeholder">
+        Advertisement
+        <span>In-content responsive ad placeholder</span>
+      </div>
+
+      <section class="panel-full card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">What to Look For</h3>
+            <p class="card-subtitle">Use the drilldown to make faster portfolio review decisions.</p>
+          </div>
+        </div>
+        <div class="explainer-grid">
+          <div class="explainer-card">
+            <h4>Concentrated holdings</h4>
+            <p>Large total weights can reveal single-company exposure that is hidden across multiple ETFs or mutual funds.</p>
+          </div>
+          <div class="explainer-card">
+            <h4>Sector tilts</h4>
+            <p>Sector weights help identify whether performance is being driven by broad allocation choices or stock-level selection.</p>
+          </div>
+          <div class="explainer-card">
+            <h4>Benchmark gaps</h4>
+            <p>Active weight highlights where the portfolio differs most from the benchmark, including names not currently owned.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-full card">
+        <p class="disclosure-text"><strong>Important:</strong> PortfolioSight is for educational and informational purposes only. It is not investment advice, a recommendation, or a substitute for reviewing official fund holdings, filings, or your own account records. Data may be delayed, incomplete, or estimated from third-party filings and public sources. Always verify results before making financial decisions.</p>
+      </section>
+
+      <footer class="site-footer">
+        Â© <span id="copyrightYear"></span> PortfolioSight. Educational portfolio analytics only.
+      </footer>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script>
+
+//const HOLDINGS_ENDPOINT = "src/nport_fetch_sources.php";
+const HOLDINGS_ENDPOINT = "src/nport_custom_benchmark.php";
+        const ACCOUNT_DEBUG = false;
+        const MAX_CSV_BYTES = 2 * 1024 * 1024;
+        const MAX_POSITION_ROWS = 500;
+        const ANALYSIS_RATE_LIMIT = { maxRuns: 20, windowMs: 60 * 60 * 1000 };
+
+        const SAMPLE_PORTFOLIOS = {
+          balanced: [
+            { ticker: "VTI", weight: "0.60" },
+            { ticker: "BND", weight: "0.30" },
+            { ticker: "VXUS", weight: "0.10" },
+          ],
+          megaCap: [
+            { ticker: "AAPL", weight: "0.18" },
+            { ticker: "MSFT", weight: "0.18" },
+            { ticker: "NVDA", weight: "0.16" },
+            { ticker: "AMZN", weight: "0.12" },
+            { ticker: "GOOGL", weight: "0.12" },
+            { ticker: "META", weight: "0.10" },
+            { ticker: "AVGO", weight: "0.08" },
+            { ticker: "TSLA", weight: "0.06" },
+          ],
+          factor: [
+            { ticker: "VTI", weight: "0.35" },
+            { ticker: "VTV", weight: "0.20" },
+            { ticker: "JQUA", weight: "0.15" },
+            { ticker: "MTUM", weight: "0.15" },
+            { ticker: "IWM", weight: "0.10" },
+            { ticker: "BIL", weight: "0.05" },
+          ],
+          buffettStyle: [
+            { ticker: "BRK.B", weight: "0.20" },
+            { ticker: "AAPL", weight: "0.18" },
+            { ticker: "AXP", weight: "0.12" },
+            { ticker: "KO", weight: "0.12" },
+            { ticker: "MCO", weight: "0.10" },
+            { ticker: "CB", weight: "0.10" },
+            { ticker: "OXY", weight: "0.10" },
+            { ticker: "COST", weight: "0.08" },
+          ],
+        };
+
+        const HIDDEN_COLUMNS = new Set(["rowType", "parentKey", "sourceSort", "sort_val", "source", "sourceType"]);
+
+        const COLUMN_LABELS = {
+          id: "CUSIP",
+          ticker: "Ticker",
+          name: "Name",
+          sector: "Sector",
+          assetCat: "Asset",
+          benchmarkWeight: "Benchmark %",
+          direct: "Direct",
+          fund: "Via Funds",
+          total: "Total %",
+          active_weight: "Active Weight",
+          sort_val: "Sort Val",
+          /*source: "Source",*/
+          sourceType: "Type",
+        };
+
+        const PREFERRED_COLUMNS = [
+          "id",
+          "ticker",
+          "name",
+          "sector",
+          "assetCat",
+          "benchmarkWeight",
+          "direct",
+          "fund",
+          "total",
+          "active_weight",
+        ];
+
+        function getVisibleColumns(data) {
+          if (!data || data.length === 0) return PREFERRED_COLUMNS;
+
+          const allKeys = new Set();
+
+          data.forEach((row) => {
+            Object.keys(row).forEach((key) => {
+              if (!HIDDEN_COLUMNS.has(key)) {
+                allKeys.add(key);
+              }
+            });
+          });
+
+          const ordered = PREFERRED_COLUMNS.filter((key) => allKeys.has(key));
+          const remaining = [...allKeys].filter(
+            (key) => !ordered.includes(key)
+          );
+
+          return [...ordered, ...remaining];
+        }
+
+        function createHeaderColumns(data) {
+          const headerRow = document.getElementById("dynamicHeader");
+          headerRow.innerHTML = "";
+
+          const columns = getVisibleColumns(data);
+
+          columns.forEach((key) => {
+            const headerDiv = document.createElement("div");
+            headerDiv.dataset.columnKey = key;
+            headerDiv.textContent = COLUMN_LABELS[key] || key;
+            headerRow.appendChild(headerDiv);
+          });
+        }
+
+        function formatCellValue(value, key) {
+          if (value === null || value === undefined) return "";
+
+          if (
+            typeof value === "number" &&
+            key !== "id" &&
+            Number.isFinite(value)
+          ) {
+            return value.toFixed(4);
+          }
+
+          return String(value);
+        }
+
+        function flattenHoldingsWithSources(data) {
+          const rows = [];
+
+          data.forEach((holding, holdingIndex) => {
+            const sources = Array.isArray(holding.sources)
+              ? holding.sources
+              : [];
+
+            const parentKey =
+              holding.ticker || holding.id || `holding_${holdingIndex}`;
+
+            const directFromSources = sources
+              .filter((src) => src.type === "direct")
+              .reduce((sum, src) => sum + Number(src.weight || 0), 0);
+
+            const fundFromSources = sources
+              .filter((src) => src.type === "fund")
+              .reduce((sum, src) => sum + Number(src.weight || 0), 0);
+
+            rows.push({
+              rowType: "holding",
+              parentKey,
+              id: holding.id ?? "",
+              ticker: holding.ticker ?? "",
+              name: holding.name ?? "",
+              sector: holding.sector ?? "",
+              assetCat: holding.assetCat ?? "",
+              benchmarkWeight: holding.benchmarkWeight ?? holding.idx_weight ?? holding.benchmark_weight ?? holding.benchmark ?? holding.indexWeight ?? "",
+              direct: holding.direct ?? (directFromSources || ""),
+              fund: holding.fund ?? (fundFromSources || ""),
+              total: holding.total ?? "",
+              active_weight: holding.active_weight ?? "",
+              sort_val: holding.sort_val ?? "",
+              //source: "",
+              sourceType: "",
+            });
+
+            sources.forEach((src, sourceIndex) => {
+              const sourceWeight = src.weight ?? "";
+              const sourceType = src.type ?? "";
+
+              rows.push({
+                rowType: "source",
+                parentKey,
+                sourceSort: sourceIndex,
+                id: "",
+                ticker: "",
+                name: `↳ Source ${src.ticker ?? ""}`,
+                sector: "",
+                assetCat: "",
+                benchmarkWeight: "",
+                direct: sourceType === "direct" ? sourceWeight : "",
+                fund: sourceType === "fund" ? sourceWeight : "",
+                total: sourceWeight,
+                sort_val: "",
+                source: src.ticker ?? "",
+                sourceType,
+              });
+            });
+          });
+
+          return rows;
+        }
+
+        function parseCsvLine(line) {
+          const cells = [];
+          let current = "";
+          let inQuotes = false;
+
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            const next = line[i + 1];
+
+            if (char === '"' && inQuotes && next === '"') {
+              current += '"';
+              i++;
+            } else if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === "," && !inQuotes) {
+              cells.push(current.trim());
+              current = "";
+            } else {
+              current += char;
+            }
+          }
+
+          cells.push(current.trim());
+          return cells;
+        }
+
+        function parseHoldingsCsv(csvText) {
+          const rows = csvText
+            .replace(/^\uFEFF/, "")
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map(parseCsvLine);
+
+          if (rows.length > MAX_POSITION_ROWS) {
+            throw new Error(`CSV has ${rows.length.toLocaleString()} rows. Please limit uploads to ${MAX_POSITION_ROWS.toLocaleString()} rows for the public one-page tool.`);
+          }
+
+          const parsedFunds = [];
+          const parsedWeights = [];
+
+          rows.forEach((row, index) => {
+            const ticker = String(row[0] ?? "").trim().toUpperCase();
+            let rawWeight = String(row[1] ?? "").trim();
+
+            // Allow a header row such as Ticker,Weight or Symbol,Weight.
+            if (
+              index === 0 &&
+              (ticker === "TICKER" ||
+                ticker === "SYMBOL" ||
+                ticker === "HOLDING" ||
+                rawWeight.toUpperCase() === "WEIGHT")
+            ) {
+              return;
+            }
+
+            if (!ticker) return;
+
+            rawWeight = rawWeight.replace("%", "").trim();
+            const numericWeight = Number(rawWeight);
+
+            if (!Number.isFinite(numericWeight)) {
+              throw new Error(`Invalid weight for ${ticker || "row " + (index + 1)}.`);
+            }
+
+            parsedFunds.push(ticker);
+            parsedWeights.push(numericWeight);
+          });
+
+          if (parsedFunds.length === 0) {
+            throw new Error("No valid ticker/weight rows were found in the CSV.");
+          }
+
+          return {
+            funds: parsedFunds.join(","),
+            weights: parsedWeights.join(","),
+          };
+        }
+
+        function getCsvFileSignature(file) {
+          if (!file) return "";
+          return `${file.name}|${file.size}|${file.lastModified}`;
+        }
+
+        function loadCsvIntoInputs({ force = false } = {}) {
+          const input = document.getElementById("csvUpload");
+          const file = input.files && input.files[0];
+
+          if (!file) return Promise.resolve(false);
+
+          const signature = getCsvFileSignature(file);
+
+          // Important: after a CSV is imported, the Manual Positions table becomes
+          // the editable source of truth. Without this guard, clicking Analyze after
+          // Normalize to 100% would re-read the original CSV and overwrite the
+          // normalized table values.
+          if (!force && input.dataset.loadedSignature === signature) {
+            return Promise.resolve(false);
+          }
+
+          if (file.size > MAX_CSV_BYTES) {
+            return Promise.reject(new Error("CSV file is too large. Please upload a file under 2 MB."));
+          }
+
+          return file.text().then((csvText) => {
+            const parsed = parseHoldingsCsv(csvText);
+            setPositionsTableFromStrings(parsed.funds, parsed.weights);
+            input.dataset.loadedSignature = signature;
+            return true;
+          });
+        }
+
+
+        function splitCommaValues(value) {
+          return String(value || "")
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean);
+        }
+
+        function parseWeightInputValue(value) {
+          const raw = String(value ?? "").trim();
+          if (!raw) return null;
+
+          const isPercent = raw.endsWith("%");
+          const numeric = Number(raw.replace("%", "").trim());
+
+          if (!Number.isFinite(numeric)) return null;
+          return isPercent ? numeric / 100 : numeric;
+        }
+
+        function getPositionsFromHiddenInputs() {
+          const funds = splitCommaValues(document.getElementById("fname").value);
+          const weights = splitCommaValues(document.getElementById("lname").value);
+
+          return funds.map((ticker, index) => ({
+            ticker,
+            weight: weights[index] ?? "",
+          }));
+        }
+
+        function updatePositionSummary(positions) {
+          const summary = document.getElementById("positionSummary");
+          if (!summary) return;
+
+          const cleanPositions = positions.filter((position) => position.ticker || position.weight);
+          const total = cleanPositions.reduce((sum, position) => {
+            const parsedWeight = parseWeightInputValue(position.weight);
+            return sum + (parsedWeight ?? 0);
+          }, 0);
+
+          summary.textContent = `${cleanPositions.length.toLocaleString()} position${cleanPositions.length === 1 ? "" : "s"} Â· ${formatWeightForInput(total)} total weight`;
+        }
+
+        function setHiddenInputsFromPositions(positions) {
+          const cleanPositions = positions
+            .map((position) => ({
+              ticker: String(position.ticker || "").trim().toUpperCase(),
+              weight: String(position.weight ?? "").trim(),
+            }))
+            .filter((position) => position.ticker || position.weight);
+
+          document.getElementById("fname").value = cleanPositions.map((position) => position.ticker).join(",");
+          document.getElementById("lname").value = cleanPositions.map((position) => position.weight).join(",");
+          updatePositionSummary(cleanPositions);
+        }
+
+        function readPositionTableRows({ requireComplete = false } = {}) {
+          const rows = [...document.querySelectorAll("#positionRows tr")];
+          const positions = [];
+
+          rows.forEach((row, index) => {
+            const tickerInput = row.querySelector(".position-ticker-input");
+            const weightInput = row.querySelector(".position-weight-input");
+            const ticker = String(tickerInput?.value || "").trim().toUpperCase();
+            const weightRaw = String(weightInput?.value || "").trim();
+
+            if (!ticker && !weightRaw) return;
+
+            if (requireComplete && (!ticker || !weightRaw)) {
+              throw new Error(`Row ${index + 1} needs both a ticker and a weight.`);
+            }
+
+            const parsedWeight = parseWeightInputValue(weightRaw);
+            if (requireComplete && parsedWeight === null) {
+              throw new Error(`Invalid weight in row ${index + 1}. Use a decimal like 0.25 or a percentage like 25%.`);
+            }
+
+            positions.push({
+              ticker,
+              weight: parsedWeight === null ? weightRaw : formatWeightForInput(parsedWeight),
+            });
+          });
+
+          return positions;
+        }
+
+        function syncHiddenInputsFromPositionTable({ requireComplete = false } = {}) {
+          const positions = readPositionTableRows({ requireComplete });
+          setHiddenInputsFromPositions(positions);
+          return positions;
+        }
+
+        function createPositionRow(position = {}) {
+          const tbody = document.getElementById("positionRows");
+          if (!tbody) return;
+
+          const tr = document.createElement("tr");
+
+          const tickerCell = document.createElement("td");
+          const tickerInput = document.createElement("input");
+          tickerInput.type = "text";
+          tickerInput.className = "position-ticker-input";
+          tickerInput.placeholder = "VOO";
+          tickerInput.value = String(position.ticker || "").toUpperCase();
+          tickerInput.addEventListener("input", () => {
+            tickerInput.value = tickerInput.value.toUpperCase();
+            syncHiddenInputsFromPositionTable();
+          });
+          tickerCell.appendChild(tickerInput);
+
+          const weightCell = document.createElement("td");
+          const weightInput = document.createElement("input");
+          weightInput.type = "text";
+          weightInput.inputMode = "decimal";
+          weightInput.className = "position-weight-input";
+          weightInput.placeholder = "0.25";
+          weightInput.value = position.weight ?? "";
+          weightInput.addEventListener("input", () => syncHiddenInputsFromPositionTable());
+          weightCell.appendChild(weightInput);
+
+          const actionCell = document.createElement("td");
+          const removeButton = document.createElement("button");
+          removeButton.type = "button";
+          removeButton.className = "btn btn-danger-soft position-remove-btn";
+          removeButton.textContent = "Remove";
+          removeButton.addEventListener("click", () => {
+            tr.remove();
+            if (!document.querySelector("#positionRows tr")) {
+              createPositionRow();
+            }
+            syncHiddenInputsFromPositionTable();
+          });
+          actionCell.appendChild(removeButton);
+
+          tr.appendChild(tickerCell);
+          tr.appendChild(weightCell);
+          tr.appendChild(actionCell);
+          tbody.appendChild(tr);
+        }
+
+        function renderPositionInputTable(positions) {
+          const tbody = document.getElementById("positionRows");
+          if (!tbody) return;
+
+          tbody.innerHTML = "";
+          const rows = Array.isArray(positions) && positions.length > 0
+            ? positions
+            : [{ ticker: "", weight: "" }];
+
+          rows.forEach((position) => createPositionRow(position));
+          setHiddenInputsFromPositions(rows);
+        }
+
+        function syncPositionTableFromInputs() {
+          renderPositionInputTable(getPositionsFromHiddenInputs());
+        }
+
+        function setPositionsTableFromStrings(funds, weights) {
+          document.getElementById("fname").value = funds || "";
+          document.getElementById("lname").value = weights || "";
+          syncPositionTableFromInputs();
+        }
+
+        function addPositionRow(ticker = "", weight = "") {
+          createPositionRow({ ticker, weight });
+          syncHiddenInputsFromPositionTable();
+        }
+
+        function clearPositionRows() {
+          renderPositionInputTable([{ ticker: "", weight: "" }]);
+        }
+
+        function normalizePositionWeights() {
+          const positions = readPositionTableRows({ requireComplete: true });
+          const total = positions.reduce((sum, position) => sum + (parseWeightInputValue(position.weight) ?? 0), 0);
+
+          if (total <= 0) {
+            document.getElementById("txtHint").textContent = "Enter positive weights before normalizing.";
+            return;
+          }
+
+          const normalized = positions.map((position) => ({
+            ticker: position.ticker,
+            weight: formatWeightForInput((parseWeightInputValue(position.weight) ?? 0) / total),
+          }));
+
+          renderPositionInputTable(normalized);
+        }
+
+
+        function updateBenchmarkSummary(positions) {
+          const summary = document.getElementById("benchmarkSummary");
+          if (!summary) return;
+
+          const cleanPositions = positions.filter((position) => position.ticker || position.weight);
+          if (cleanPositions.length === 0) {
+            summary.textContent = "Backend default benchmark";
+            return;
+          }
+
+          const total = cleanPositions.reduce((sum, position) => {
+            const parsedWeight = parseWeightInputValue(position.weight);
+            return sum + (parsedWeight ?? 0);
+          }, 0);
+
+          summary.textContent = `${cleanPositions.length.toLocaleString()} benchmark position${cleanPositions.length === 1 ? "" : "s"} Â· ${formatWeightForInput(total)} total weight`;
+        }
+
+        function setHiddenBenchmarkInputsFromPositions(positions) {
+          const cleanPositions = positions
+            .map((position) => ({
+              ticker: String(position.ticker || "").trim().toUpperCase(),
+              weight: String(position.weight ?? "").trim(),
+            }))
+            .filter((position) => position.ticker || position.weight);
+
+          document.getElementById("benchmarkTickers").value = cleanPositions.map((position) => position.ticker).join(",");
+          document.getElementById("benchmarkWeights").value = cleanPositions.map((position) => position.weight).join(",");
+          updateBenchmarkSummary(cleanPositions);
+        }
+
+        function readBenchmarkTableRows({ requireComplete = false } = {}) {
+          const rows = [...document.querySelectorAll("#benchmarkRows tr")];
+          const positions = [];
+
+          rows.forEach((row, index) => {
+            const tickerInput = row.querySelector(".benchmark-ticker-input");
+            const weightInput = row.querySelector(".benchmark-weight-input");
+            const ticker = String(tickerInput?.value || "").trim().toUpperCase();
+            const weightRaw = String(weightInput?.value || "").trim();
+
+            if (!ticker && !weightRaw) return;
+
+            if (requireComplete && (!ticker || !weightRaw)) {
+              throw new Error(`Benchmark row ${index + 1} needs both a ticker and a weight.`);
+            }
+
+            const parsedWeight = parseWeightInputValue(weightRaw);
+            if (requireComplete && parsedWeight === null) {
+              throw new Error(`Invalid benchmark weight in row ${index + 1}. Use a decimal like 0.25 or a percentage like 25%.`);
+            }
+
+            positions.push({
+              ticker,
+              weight: parsedWeight === null ? weightRaw : formatWeightForInput(parsedWeight),
+            });
+          });
+
+          return positions;
+        }
+
+        function syncHiddenBenchmarkInputsFromTable({ requireComplete = false } = {}) {
+          const positions = readBenchmarkTableRows({ requireComplete });
+          setHiddenBenchmarkInputsFromPositions(positions);
+          return positions;
+        }
+
+        function createBenchmarkRow(position = {}) {
+          const tbody = document.getElementById("benchmarkRows");
+          if (!tbody) return;
+
+          const tr = document.createElement("tr");
+
+          const tickerCell = document.createElement("td");
+          const tickerInput = document.createElement("input");
+          tickerInput.type = "text";
+          tickerInput.className = "benchmark-ticker-input";
+          tickerInput.placeholder = "ITOT";
+          tickerInput.value = String(position.ticker || "").toUpperCase();
+          tickerInput.addEventListener("input", () => {
+            tickerInput.value = tickerInput.value.toUpperCase();
+            syncHiddenBenchmarkInputsFromTable();
+          });
+          tickerCell.appendChild(tickerInput);
+
+          const weightCell = document.createElement("td");
+          const weightInput = document.createElement("input");
+          weightInput.type = "text";
+          weightInput.inputMode = "decimal";
+          weightInput.className = "benchmark-weight-input";
+          weightInput.placeholder = "1.0";
+          weightInput.value = position.weight ?? "";
+          weightInput.addEventListener("input", () => syncHiddenBenchmarkInputsFromTable());
+          weightCell.appendChild(weightInput);
+
+          const actionCell = document.createElement("td");
+          const removeButton = document.createElement("button");
+          removeButton.type = "button";
+          removeButton.className = "btn btn-danger-soft position-remove-btn";
+          removeButton.textContent = "Remove";
+          removeButton.addEventListener("click", () => {
+            tr.remove();
+            if (!document.querySelector("#benchmarkRows tr")) {
+              createBenchmarkRow();
+            }
+            syncHiddenBenchmarkInputsFromTable();
+          });
+          actionCell.appendChild(removeButton);
+
+          tr.appendChild(tickerCell);
+          tr.appendChild(weightCell);
+          tr.appendChild(actionCell);
+          tbody.appendChild(tr);
+        }
+
+        function renderBenchmarkInputTable(positions) {
+          const tbody = document.getElementById("benchmarkRows");
+          if (!tbody) return;
+
+          tbody.innerHTML = "";
+          const rows = Array.isArray(positions) && positions.length > 0
+            ? positions
+            : [{ ticker: "", weight: "" }];
+
+          rows.forEach((position) => createBenchmarkRow(position));
+          setHiddenBenchmarkInputsFromPositions(rows);
+        }
+
+        function getBenchmarkPositionsFromHiddenInputs() {
+          const tickers = splitCommaValues(document.getElementById("benchmarkTickers").value);
+          const weights = splitCommaValues(document.getElementById("benchmarkWeights").value);
+
+          return tickers.map((ticker, index) => ({
+            ticker,
+            weight: weights[index] ?? "",
+          }));
+        }
+
+        function syncBenchmarkTableFromInputs() {
+          renderBenchmarkInputTable(getBenchmarkPositionsFromHiddenInputs());
+        }
+
+        function addBenchmarkRow(ticker = "", weight = "") {
+          createBenchmarkRow({ ticker, weight });
+          syncHiddenBenchmarkInputsFromTable();
+        }
+
+        function clearBenchmarkRows() {
+          renderBenchmarkInputTable([{ ticker: "", weight: "" }]);
+        }
+
+        function loadDefaultBenchmark() {
+          renderBenchmarkInputTable([{ ticker: "ITOT", weight: "1.0" }]);
+          document.getElementById("txtHint").textContent = "Default ITOT benchmark loaded. Click Analyze Portfolio to rerun the drilldown.";
+        }
+
+        function normalizeBenchmarkWeights() {
+          const positions = readBenchmarkTableRows({ requireComplete: true });
+          const total = positions.reduce((sum, position) => sum + (parseWeightInputValue(position.weight) ?? 0), 0);
+
+          if (total <= 0) {
+            document.getElementById("txtHint").textContent = "Enter positive benchmark weights before normalizing.";
+            return;
+          }
+
+          const normalized = positions.map((position) => ({
+            ticker: position.ticker,
+            weight: formatWeightForInput((parseWeightInputValue(position.weight) ?? 0) / total),
+          }));
+
+          renderBenchmarkInputTable(normalized);
+        }
+
+        function getBenchmarkQueryString() {
+          try {
+            syncHiddenBenchmarkInputsFromTable({ requireComplete: false });
+          } catch (error) {
+            return "";
+          }
+
+          const tickers = document.getElementById("benchmarkTickers").value.trim();
+          const weights = document.getElementById("benchmarkWeights").value.trim();
+
+          if (!tickers || !weights) {
+            return "";
+          }
+
+          return `&bq=${encodeURIComponent(tickers)}&br=${encodeURIComponent(weights)}`;
+        }
+
+        let accountInputSyncTimer = null;
+        let manualInputSnapshotBeforeAccounts = null;
+
+        function getSelectedAccounts() {
+          return [...document.querySelectorAll(".acct-checkbox:checked")]
+            .map((checkbox) => checkbox.value)
+            .filter(Boolean);
+        }
+
+        function formatWeightForInput(value) {
+          const number = Number(value);
+          if (!Number.isFinite(number)) return "";
+          return number.toFixed(10).replace(/0+$/, "").replace(/\.$/, "");
+        }
+
+        function captureManualInputsBeforeAccountAutofill() {
+          if (manualInputSnapshotBeforeAccounts !== null) return;
+
+          syncHiddenInputsFromPositionTable();
+
+          manualInputSnapshotBeforeAccounts = {
+            funds: document.getElementById("fname").value,
+            weights: document.getElementById("lname").value,
+          };
+        }
+
+        function restoreManualInputsAfterAccountClear() {
+          if (manualInputSnapshotBeforeAccounts === null) return;
+
+          setPositionsTableFromStrings(
+            manualInputSnapshotBeforeAccounts.funds,
+            manualInputSnapshotBeforeAccounts.weights
+          );
+          manualInputSnapshotBeforeAccounts = null;
+        }
+
+        function scheduleAccountInputSync() {
+          window.clearTimeout(accountInputSyncTimer);
+          accountInputSyncTimer = window.setTimeout(() => {
+            syncInputsFromSelectedAccounts();
+          }, 150);
+        }
+
+        async function syncInputsFromSelectedAccounts() {
+          const selectedAccounts = getSelectedAccounts();
+
+          if (selectedAccounts.length === 0) {
+            restoreManualInputsAfterAccountClear();
+            setAccountState("No accounts selected. Manual/CSV inputs are active.");
+            return null;
+          }
+
+          captureManualInputsBeforeAccountAutofill();
+          setAccountState(
+  `Calculating ticker weights for ${selectedAccounts.length.toLocaleString()} selected account(s)...`,
+  true
+);
+
+          const url = `${HOLDINGS_ENDPOINT}?mode=account_weights&accounts=${encodeURIComponent(
+            selectedAccounts.join(",")
+          )}&debug=1&_=${Date.now()}`;
+
+          try {
+            const payload = await fetchJsonWithDiagnostics(url, "account weights");
+
+            if (payload.error) {
+              throw new Error(payload.details || payload.error);
+            }
+
+            if (!payload.funds || !payload.weights) {
+              throw new Error(
+                "Account weight endpoint did not return both `funds` and `weights`."
+              );
+            }
+
+            setPositionsTableFromStrings(payload.funds, payload.weights);
+
+            const count = Number(payload.count || String(payload.funds).split(",").filter(Boolean).length);
+            const totalWeight = payload.totalWeight !== undefined
+              ? ` Total weight: ${formatWeightForInput(payload.totalWeight)}.`
+              : "";
+
+            setAccountState(
+              `${count.toLocaleString()} ticker weight(s) loaded into the Manual Positions table.${totalWeight}`
+            );
+
+            return payload;
+          } catch (error) {
+            console.error("Error deriving selected account weights:", error);
+            setAccountState(error.message || "Could not derive selected account weights.");
+            return null;
+          }
+        }
+
+        function setAccountState(message, isLoading = false) {
+  const state = document.getElementById("accountState");
+  if (!state) return;
+
+  state.textContent = message;
+  state.classList.toggle("is-loading", isLoading);
+}
+
+        function setAccountDebug(details) {
+          const panel = document.getElementById("accountDebug");
+          if (!panel) return;
+
+          if (!details) {
+            panel.classList.remove("is-visible");
+            panel.textContent = "";
+            return;
+          }
+
+          panel.classList.add("is-visible");
+          panel.textContent = typeof details === "string"
+            ? details
+            : JSON.stringify(details, null, 2);
+        }
+
+        async function fetchJsonWithDiagnostics(url, label = "request") {
+          const startedAt = performance.now();
+          const response = await fetch(url, {
+            headers: { Accept: "application/json" },
+            cache: "no-store",
+          });
+
+          const rawText = await response.text();
+          const elapsedMs = Math.round(performance.now() - startedAt);
+
+          const diagnostics = {
+            label,
+            url,
+            httpStatus: response.status,
+            ok: response.ok,
+            elapsedMs,
+            contentType: response.headers.get("content-type"),
+            rawPreview: rawText.slice(0, 1200),
+          };
+
+          if (!response.ok) {
+            setAccountDebug(diagnostics);
+            throw new Error(`HTTP ${response.status} from ${label}. See diagnostics panel.`);
+          }
+
+          try {
+            const json = JSON.parse(rawText);
+            diagnostics.parsedTopLevel = Array.isArray(json) ? "array" : typeof json;
+            diagnostics.keys = json && typeof json === "object" && !Array.isArray(json)
+              ? Object.keys(json)
+              : [];
+            setAccountDebug(ACCOUNT_DEBUG ? diagnostics : null);
+            return json;
+          } catch (error) {
+            diagnostics.jsonParseError = error.message;
+            setAccountDebug(diagnostics);
+            throw new Error(`Response from ${label} was not valid JSON. See diagnostics panel.`);
+          }
+        }
+
+        async function loadAccountCheckboxes(forceRefresh = false) {
+          const grid = document.getElementById("accountCheckboxes");
+          if (!grid) return;
+
+          if (grid.dataset.loaded === "1" && !forceRefresh) return;
+
+          grid.dataset.loaded = "0";
+          grid.innerHTML = "";
+          setAccountState("Loading accounts...", true);
+          setAccountDebug(null);
+
+          try {
+            const url = `${HOLDINGS_ENDPOINT}?mode=accounts&debug=1&_=${Date.now()}`;
+            const payload = await fetchJsonWithDiagnostics(url, "account list");
+
+            if (payload.error) {
+              throw new Error(payload.error);
+            }
+
+            if (!Object.prototype.hasOwnProperty.call(payload, "accounts")) {
+              throw new Error(
+                "The endpoint did not return an `accounts` field. " +
+                "This usually means the HTML is hitting the old PHP file or the wrong path. " +
+                `Expected: ${HOLDINGS_ENDPOINT}?mode=accounts`
+              );
+            }
+
+            if (!Array.isArray(payload.accounts)) {
+              throw new Error("The `accounts` field exists but is not an array.");
+            }
+
+            const accounts = payload.accounts.map(String).filter(Boolean);
+
+            if (accounts.length === 0) {
+              setAccountState("No acct_num values found in acct_transactions.");
+              grid.dataset.loaded = "1";
+              return;
+            }
+
+            accounts.forEach((acctNum) => {
+              const label = document.createElement("label");
+              label.className = "account-option";
+
+              const checkbox = document.createElement("input");
+              checkbox.type = "checkbox";
+              checkbox.className = "acct-checkbox";
+              checkbox.value = acctNum;
+              checkbox.addEventListener("change", scheduleAccountInputSync);
+
+              const span = document.createElement("span");
+              span.textContent = `Acct ${acctNum}`;
+
+              label.appendChild(checkbox);
+              label.appendChild(span);
+              grid.appendChild(label);
+            });
+
+            grid.dataset.loaded = "1";
+            const extra = payload.debug && payload.debug.acctTransactionRows !== undefined
+              ? ` (${Number(payload.debug.acctTransactionRows).toLocaleString()} acct_transactions rows checked)`
+              : "";
+            setAccountState(`${accounts.length.toLocaleString()} accounts available${extra}.`);
+          } catch (error) {
+            console.error("Error loading accounts:", error);
+            setAccountState(error.message || "Could not load accounts.");
+          }
+        }
+
+        function selectAllAccounts() {
+          document.querySelectorAll(".acct-checkbox").forEach((checkbox) => {
+            checkbox.checked = true;
+          });
+          scheduleAccountInputSync();
+        }
+
+        function clearSelectedAccounts() {
+          document.querySelectorAll(".acct-checkbox").forEach((checkbox) => {
+            checkbox.checked = false;
+          });
+          scheduleAccountInputSync();
+        }
+
+
+
+        let sectorWeightChart = null;
+        let assetAllocationChart = null;
+
+        function toChartNumber(value) {
+          if (value === null || value === undefined || value === "") return 0;
+          const cleaned = String(value).replace("%", "").replace(/,/g, "").trim();
+          const number = Number(cleaned);
+          return Number.isFinite(number) ? number : 0;
+        }
+
+        function getActiveShareBucket(activeShare) {
+          if (!Number.isFinite(activeShare)) {
+            return {
+              category: "Run analysis",
+              description: "After the holdings analysis runs, this card will classify the portfolio from closet indexer to highly active using the selected benchmark index.",
+            };
+          }
+
+          if (activeShare < 20) {
+            return {
+              category: "Closet Indexer",
+              description: "The portfolio is very close to the benchmark. Most risk and return should come from benchmark exposure rather than active security selection.",
+            };
+          }
+
+          if (activeShare < 40) {
+            return {
+              category: "Benchmark Aware",
+              description: "The portfolio has meaningful tilts, but it is still relatively benchmark anchored.",
+            };
+          }
+
+          if (activeShare < 60) {
+            return {
+              category: "Moderately Active",
+              description: "The portfolio has a clear active profile, with enough security-level difference to drive results away from the benchmark.",
+            };
+          }
+
+          if (activeShare < 80) {
+            return {
+              category: "Highly Active",
+              description: "The portfolio differs materially from the benchmark. Position sizing and concentration are likely major drivers of relative performance.",
+            };
+          }
+
+          return {
+            category: "Unconstrained / Very Active",
+            description: "The portfolio has very high benchmark deviation. Treat this as an unconstrained or concentrated active portfolio rather than a benchmark-like allocation.",
+          };
+        }
+
+        function calculateActiveShare(flattenedData) {
+          const holdings = (flattenedData || []).filter((row) => row.rowType === "holding");
+          let grossActiveWeight = 0;
+          let comparedHoldings = 0;
+          let benchmarkCoverageCount = 0;
+
+          holdings.forEach((row) => {
+            const portfolioWeight = toChartNumber(row.total);
+            const benchmarkRaw = row.benchmarkWeight;
+            const hasBenchmark = benchmarkRaw !== null && benchmarkRaw !== undefined && String(benchmarkRaw).trim() !== "";
+            const benchmarkWeight = hasBenchmark ? toChartNumber(benchmarkRaw) : 0;
+
+            if (hasBenchmark && benchmarkWeight > 0) {
+              benchmarkCoverageCount += 1;
+            }
+
+            if (portfolioWeight > 0 || hasBenchmark) {
+              grossActiveWeight += Math.abs(portfolioWeight - benchmarkWeight);
+              comparedHoldings += 1;
+            }
+          });
+
+          return {
+            activeShare: grossActiveWeight / 2,
+            grossActiveWeight,
+            comparedHoldings,
+            benchmarkCoverage: comparedHoldings > 0 ? (benchmarkCoverageCount / comparedHoldings) * 100 : 0,
+          };
+        }
+
+        function renderActiveWeightCard(flattenedData) {
+          const valueEl = document.getElementById("activeShareValue");
+          const categoryEl = document.getElementById("activeShareCategory");
+          const descriptionEl = document.getElementById("activeShareDescription");
+          const markerEl = document.getElementById("activeShareMarker");
+          const grossEl = document.getElementById("grossActiveWeightValue");
+          const coverageEl = document.getElementById("benchmarkCoverageValue");
+          const comparedEl = document.getElementById("activeComparedHoldingsValue");
+
+          if (!valueEl) return;
+
+          const stats = calculateActiveShare(flattenedData);
+
+          if (!stats.comparedHoldings) {
+            valueEl.textContent = "–";
+            if (categoryEl) categoryEl.textContent = "No data";
+            if (descriptionEl) descriptionEl.textContent = "No comparable holdings were returned from the analysis endpoint.";
+            if (markerEl) markerEl.style.left = "0%";
+            if (grossEl) grossEl.textContent = "–";
+            if (coverageEl) coverageEl.textContent = "–";
+            if (comparedEl) comparedEl.textContent = "0";
+            document.querySelectorAll(".active-weight-range").forEach((el) => el.classList.remove("is-current"));
+            return;
+          }
+
+          const cappedActiveShare = Math.max(0, Math.min(100, stats.activeShare));
+          const bucket = getActiveShareBucket(cappedActiveShare);
+
+          valueEl.textContent = `${cappedActiveShare.toFixed(1)}%`;
+          if (categoryEl) categoryEl.textContent = bucket.category;
+          if (descriptionEl) descriptionEl.textContent = bucket.description;
+          if (markerEl) markerEl.style.left = `${cappedActiveShare}%`;
+          if (grossEl) grossEl.textContent = `${stats.grossActiveWeight.toFixed(1)}%`;
+          if (coverageEl) coverageEl.textContent = `${stats.benchmarkCoverage.toFixed(0)}%`;
+          if (comparedEl) comparedEl.textContent = stats.comparedHoldings.toLocaleString();
+
+          document.querySelectorAll(".active-weight-range").forEach((el) => {
+            const min = Number(el.dataset.min || 0);
+            const max = Number(el.dataset.max || 100);
+            const isCurrent = cappedActiveShare >= min && (cappedActiveShare < max || (max === 100 && cappedActiveShare >= min));
+            el.classList.toggle("is-current", isCurrent);
+          });
+        }
+
+        function resetActiveWeightCard(message = "After the holdings analysis runs, this card will classify the portfolio from closet indexer to highly active using the selected benchmark index.") {
+          const valueEl = document.getElementById("activeShareValue");
+          const categoryEl = document.getElementById("activeShareCategory");
+          const descriptionEl = document.getElementById("activeShareDescription");
+          const markerEl = document.getElementById("activeShareMarker");
+          const grossEl = document.getElementById("grossActiveWeightValue");
+          const coverageEl = document.getElementById("benchmarkCoverageValue");
+          const comparedEl = document.getElementById("activeComparedHoldingsValue");
+
+          if (valueEl) valueEl.textContent = "–";
+          if (categoryEl) categoryEl.textContent = "Run analysis";
+          if (descriptionEl) descriptionEl.textContent = message;
+          if (markerEl) markerEl.style.left = "0%";
+          if (grossEl) grossEl.textContent = "–";
+          if (coverageEl) coverageEl.textContent = "–";
+          if (comparedEl) comparedEl.textContent = "–";
+          document.querySelectorAll(".active-weight-range").forEach((el) => el.classList.remove("is-current"));
+        }
+
+        function normalizeAssetCat(value) {
+          const raw = value && String(value).trim() ? String(value).trim().toUpperCase() : "UNKNOWN";
+          const labels = {
+            EC: "Equity",
+            DBT: "Corporate Bond",
+            CORP: "Corporate Bond",
+            GOVT: "Government Bond",
+            ABS: "Asset-Backed",
+            MBS: "Mortgage-Backed",
+            STIV: "Short-Term / Cash",
+            CASH: "Cash",
+            REPO: "Repo / Collateral",
+            DERIV: "Derivative",
+            OPTN: "Option",
+            FUT: "Future",
+            SWAP: "Swap",
+            UNKNOWN: "Other / Unknown",
+          };
+          return labels[raw] || raw;
+        }
+
+        function isEquityHolding(row) {
+          return String(row.assetCat || "").trim().toUpperCase() === "EC";
+        }
+
+        function buildSectorWeightData(flattenedData) {
+          const portfolioSectorTotals = new Map();
+          const benchmarkSectorTotals = new Map();
+          let totalPortfolioEquityWeight = 0;
+          let totalBenchmarkEquityWeight = 0;
+
+          flattenedData
+            .filter((row) => row.rowType === "holding" && isEquityHolding(row))
+            .forEach((row) => {
+              const sector = row.sector && String(row.sector).trim()
+                ? String(row.sector).trim()
+                : "Unknown";
+
+              const portfolioWeight = toChartNumber(row.total);
+              if (portfolioWeight > 0) {
+                portfolioSectorTotals.set(
+                  sector,
+                  (portfolioSectorTotals.get(sector) || 0) + portfolioWeight
+                );
+                totalPortfolioEquityWeight += portfolioWeight;
+              }
+
+              // Keep benchmark sector data even after the portfolio side is
+              // normalized to the equity sleeve. Different endpoints/versions
+              // have used different property names, so flattenHoldingsWithSources()
+              // normalizes them into row.benchmarkWeight before this point.
+              const benchmarkWeight = toChartNumber(row.benchmarkWeight);
+              if (benchmarkWeight > 0) {
+                benchmarkSectorTotals.set(
+                  sector,
+                  (benchmarkSectorTotals.get(sector) || 0) + benchmarkWeight
+                );
+                totalBenchmarkEquityWeight += benchmarkWeight;
+              }
+            });
+
+          const sectors = Array.from(
+            new Set([
+              ...portfolioSectorTotals.keys(),
+              ...benchmarkSectorTotals.keys(),
+            ])
+          );
+
+          return sectors
+            .map((sector) => {
+              const portfolioRaw = portfolioSectorTotals.get(sector) || 0;
+              const benchmarkRaw = benchmarkSectorTotals.get(sector) || 0;
+
+              return {
+                sector,
+                portfolioWeight:
+                  totalPortfolioEquityWeight > 0
+                    ? (portfolioRaw / totalPortfolioEquityWeight) * 100
+                    : 0,
+                benchmarkWeight:
+                  totalBenchmarkEquityWeight > 0
+                    ? (benchmarkRaw / totalBenchmarkEquityWeight) * 100
+                    : 0,
+              };
+            })
+            .filter((row) => row.portfolioWeight !== 0 || row.benchmarkWeight !== 0)
+            .sort((a, b) => {
+              const aMax = Math.max(a.portfolioWeight, a.benchmarkWeight);
+              const bMax = Math.max(b.portfolioWeight, b.benchmarkWeight);
+              return bMax - aMax;
+            });
+        }
+
+        function buildAssetAllocationData(flattenedData) {
+          const assetMap = new Map();
+
+          flattenedData
+            .filter((row) => row.rowType === "holding")
+            .forEach((row) => {
+              const label = normalizeAssetCat(row.assetCat);
+              assetMap.set(label, (assetMap.get(label) || 0) + toChartNumber(row.total));
+            });
+
+          return [...assetMap.entries()]
+            .map(([assetClass, weight]) => ({ assetClass, weight }))
+            .filter((row) => row.weight > 0)
+            .sort((a, b) => b.weight - a.weight);
+        }
+
+        function renderSectorWeightChart(flattenedData) {
+          const chartEl = document.getElementById("sectorWeightChart");
+          const loader = document.getElementById("sectorWeightChartLoader");
+          if (!chartEl) return;
+
+          if (typeof ApexCharts === "undefined") {
+            console.warn("ApexCharts is not loaded. Check the CDN script tag.");
+            if (loader) loader.textContent = "ApexCharts did not load.";
+            return;
+          }
+
+          const sectorData = buildSectorWeightData(flattenedData);
+
+          if (sectorData.length === 0) {
+            if (sectorWeightChart) {
+              sectorWeightChart.destroy();
+              sectorWeightChart = null;
+            }
+            chartEl.innerHTML = `<div class="loader">No equity sector data available. Non-equity holdings are shown in Asset Allocation.</div>`;
+            if (loader) loader.style.display = "none";
+            return;
+          }
+
+          const categories = sectorData.map((row) => row.sector);
+          const portfolioWeights = sectorData.map((row) => Number(row.portfolioWeight.toFixed(4)));
+          const benchmarkWeights = sectorData.map((row) => Number(row.benchmarkWeight.toFixed(4)));
+
+          const options = {
+            series: [
+              { name: "Portfolio Equity Sleeve", data: portfolioWeights },
+              { name: "Benchmark Equity Sleeve", data: benchmarkWeights },
+            ],
+            colors: ["#3B82F6", "#9CA3AF"],
+            chart: {
+              type: "bar",
+              height: Math.max(380, categories.length * 42),
+              fontFamily: "Inter, sans-serif",
+              toolbar: { show: false },
+            },
+            plotOptions: {
+              bar: {
+                horizontal: true,
+                barHeight: "70%",
+                borderRadius: 3,
+              },
+            },
+            dataLabels: { enabled: false },
+            xaxis: {
+              categories,
+              labels: {
+                formatter: function (val) {
+                  return Number(val).toFixed(1) + "%";
+                },
+              },
+            },
+            yaxis: {
+              labels: { style: { fontSize: "11px" } },
+            },
+            legend: {
+              position: "top",
+              horizontalAlign: "right",
+              fontSize: "12px",
+            },
+            tooltip: {
+              y: {
+                formatter: function (val) {
+                  return Number(val).toFixed(2) + "%";
+                },
+              },
+            },
+            grid: {
+              borderColor: "#E5E7EB",
+              xaxis: { lines: { show: true } },
+            },
+          };
+
+          if (sectorWeightChart) {
+            sectorWeightChart.destroy();
+          }
+
+          chartEl.innerHTML = "";
+          sectorWeightChart = new ApexCharts(chartEl, options);
+          sectorWeightChart.render();
+          if (loader) loader.style.display = "none";
+        }
+
+        function renderAssetAllocationChart(flattenedData) {
+          const chartEl = document.getElementById("assetAllocationChart");
+          const loader = document.getElementById("assetAllocationChartLoader");
+          if (!chartEl) return;
+
+          if (typeof ApexCharts === "undefined") {
+            console.warn("ApexCharts is not loaded. Check the CDN script tag.");
+            if (loader) loader.textContent = "ApexCharts did not load.";
+            return;
+          }
+
+          const assetData = buildAssetAllocationData(flattenedData);
+
+          if (assetData.length === 0) {
+            if (assetAllocationChart) {
+              assetAllocationChart.destroy();
+              assetAllocationChart = null;
+            }
+            chartEl.innerHTML = `<div class="loader">No asset allocation data available.</div>`;
+            if (loader) loader.style.display = "none";
+            return;
+          }
+
+          const labels = assetData.map((row) => row.assetClass);
+          const series = assetData.map((row) => Number(row.weight.toFixed(4)));
+
+          const options = {
+            series,
+            labels,
+            chart: {
+              type: "donut",
+              height: 380,
+              fontFamily: "Inter, sans-serif",
+              toolbar: { show: false },
+            },
+            dataLabels: {
+              enabled: true,
+              formatter: function (val) {
+                return Number(val).toFixed(1) + "%";
+              },
+            },
+            legend: {
+              position: "bottom",
+              fontSize: "12px",
+            },
+            stroke: {
+              width: 2,
+              colors: ["#FFFFFF"],
+            },
+            plotOptions: {
+              pie: {
+                donut: {
+                  size: "62%",
+                  labels: {
+                    show: true,
+                    total: {
+                      show: true,
+                      label: "Total",
+                      formatter: function (w) {
+                        const total = w.globals.seriesTotals.reduce((sum, value) => sum + value, 0);
+                        return total.toFixed(1) + "%";
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            tooltip: {
+              y: {
+                formatter: function (val) {
+                  return Number(val).toFixed(2) + "%";
+                },
+              },
+            },
+          };
+
+          if (assetAllocationChart) {
+            assetAllocationChart.destroy();
+          }
+
+          chartEl.innerHTML = "";
+          assetAllocationChart = new ApexCharts(chartEl, options);
+          assetAllocationChart.render();
+          if (loader) loader.style.display = "none";
+        }
+
+        function applySamplePortfolio(key) {
+          const sample = SAMPLE_PORTFOLIOS[key];
+          if (!sample) return;
+
+          renderPositionInputTable(sample);
+          document.getElementById("txtHint").textContent = `${sample.length.toLocaleString()} sample positions loaded. Click Analyze Portfolio to run the drilldown.`;
+          updateMobileSummary("–", "Sample loaded");
+          document.getElementById("portfolio-drilldown")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function updateMobileSummary(holdingCount = "–", status = "Ready") {
+          const countEl = document.getElementById("mobileHoldingCount");
+          const statusEl = document.getElementById("mobileAnalysisStatus");
+          if (countEl) countEl.textContent = holdingCount;
+          if (statusEl) statusEl.textContent = status;
+        }
+
+        function setLoadingSteps(message, isVisible = true) {
+          const el = document.getElementById("loadingSteps");
+          if (!el) return;
+          el.textContent = message || "";
+          el.classList.toggle("is-visible", Boolean(isVisible && message));
+        }
+
+        function checkAnalysisRateLimit() {
+          const now = Date.now();
+          const key = "portfolioSightAnalysisRuns";
+          let runs = [];
+
+          try {
+            runs = JSON.parse(localStorage.getItem(key) || "[]");
+          } catch (error) {
+            runs = [];
+          }
+
+          runs = runs.filter((timestamp) => now - Number(timestamp) < ANALYSIS_RATE_LIMIT.windowMs);
+
+          if (runs.length >= ANALYSIS_RATE_LIMIT.maxRuns) {
+            throw new Error(`Public demo limit reached: ${ANALYSIS_RATE_LIMIT.maxRuns} analyses per hour in this browser. Please try again later.`);
+          }
+
+          runs.push(now);
+          localStorage.setItem(key, JSON.stringify(runs));
+        }
+
+        async function fetchDataAndPopulate() {
+          let url = "";
+          let sourceMessage = "";
+
+          try {
+            checkAnalysisRateLimit();
+          } catch (error) {
+            document.getElementById("txtHint").textContent = error.message;
+            updateMobileSummary("–", "Limited");
+            return;
+          }
+
+          try {
+            // Only import the selected CSV if it has not already been loaded.
+            // Once imported, the editable table controls the analysis inputs.
+            await loadCsvIntoInputs();
+          } catch (error) {
+            document.getElementById("txtHint").textContent = error.message;
+            return;
+          }
+
+          try {
+            syncHiddenInputsFromPositionTable({ requireComplete: true });
+            syncHiddenBenchmarkInputsFromTable({ requireComplete: false });
+          } catch (error) {
+            document.getElementById("txtHint").textContent = error.message;
+            return;
+          }
+
+          const funds = document.getElementById("fname").value.trim();
+          const weights = document.getElementById("lname").value.trim();
+          const fundCount = splitCommaValues(funds).length;
+
+          if (fundCount > MAX_POSITION_ROWS) {
+            document.getElementById("txtHint").textContent = `Too many positions for the public one-page tool. Please limit analyses to ${MAX_POSITION_ROWS.toLocaleString()} positions.`;
+            updateMobileSummary("–", "Too many rows");
+            return;
+          }
+
+          if (!funds || !weights) {
+            document.getElementById("txtHint").textContent =
+              "Please upload a CSV or enter funds and weights.";
+            return;
+          }
+
+          url = `${HOLDINGS_ENDPOINT}?q=${encodeURIComponent(
+            funds
+          )}&r=${encodeURIComponent(weights)}`;
+          sourceMessage = "manual/CSV positions";
+
+          const benchmarkQueryString = getBenchmarkQueryString();
+          if (benchmarkQueryString) {
+            url += benchmarkQueryString;
+            sourceMessage += " vs custom benchmark";
+          }
+
+          document.getElementById("txtHint").textContent = `Loading ${sourceMessage}...`;
+          updateMobileSummary("–", "Loading");
+          setLoadingSteps("Fetching holdings data, estimating look-through exposure, and preparing the sector comparison chart...");
+          resetActiveWeightCard("Calculating security-level active weights...");
+          const chartLoader = document.getElementById("sectorWeightChartLoader");
+          if (chartLoader) {
+            chartLoader.style.display = "block";
+            chartLoader.textContent = "Analyzing equity sector exposure...";
+          }
+          const assetChartLoader = document.getElementById("assetAllocationChartLoader");
+          if (assetChartLoader) {
+            assetChartLoader.style.display = "block";
+            assetChartLoader.textContent = "Grouping portfolio by asset category...";
+          }
+          var element = document.getElementById("txtHint");
+          element.classList.add("new-class");
+
+          fetchJsonWithDiagnostics(url, "holdings analysis")
+            .then((data) => {
+              if (data && data.error) {
+                throw new Error(data.error);
+              }
+
+              if (!Array.isArray(data)) {
+                throw new Error("Unexpected response format from holdings endpoint.");
+              }
+
+              const flattenedData = flattenHoldingsWithSources(data);
+
+              renderSectorWeightChart(flattenedData);
+              renderAssetAllocationChart(flattenedData);
+              renderActiveWeightCard(flattenedData);
+              createHeaderColumns(flattenedData);
+
+              const container = document.querySelector(".tbl-container");
+              const table = new VirtualScroll(container, flattenedData, {
+                startCollapsed: true,
+              });
+
+              container.__virtualScroll = table;
+
+              var element = document.getElementById("txtHint");
+              element.classList.remove("new-class");
+
+              document.getElementById("txtHint").textContent =
+                `${data.length.toLocaleString()} holdings loaded from ${sourceMessage}. ` +
+                `Sources are collapsed by default.`;
+              updateMobileSummary(data.length.toLocaleString(), "Complete");
+              setLoadingSteps("", false);
+            })
+            .catch((error) => {
+              console.error("Error fetching data:", error);
+
+              var element = document.getElementById("txtHint");
+              element.classList.remove("new-class");
+
+              document.getElementById("txtHint").textContent =
+                error.message || "Error loading holdings. Check the console for details.";
+              updateMobileSummary("–", "Error");
+              setLoadingSteps("", false);
+            });
+        }
+
+        function showHint() {
+          fetchDataAndPopulate();
+
+          const combinedHoldings = document.getElementById("combined-holdings");
+combinedHoldings.scrollIntoView({
+  behavior: "smooth"
+});
+
+
+        }
+
+        document.getElementById("csvUpload").addEventListener("change", () => {
+          loadCsvIntoInputs({ force: true })
+            .then((loaded) => {
+              if (loaded) {
+                const funds = document.getElementById("fname").value
+                  .split(",")
+                  .filter(Boolean).length;
+                document.getElementById("txtHint").textContent =
+                  `${funds.toLocaleString()} CSV positions loaded. Click Analyze Portfolio to run the drilldown.`;
+              }
+            })
+            .catch((error) => {
+              document.getElementById("txtHint").textContent = error.message;
+            });
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+          syncPositionTableFromInputs();
+          syncBenchmarkTableFromInputs();
+          const yearEl = document.getElementById("copyrightYear");
+          if (yearEl) yearEl.textContent = new Date().getFullYear();
+        });
+
+        function expandAllRows() {
+          const table =
+            document.querySelector(".tbl-container").__virtualScroll;
+          if (table) table.expandAll();
+        }
+
+        function collapseAllRows() {
+          const table =
+            document.querySelector(".tbl-container").__virtualScroll;
+          if (table) table.collapseAll();
+        }
+
+        class VirtualScroll {
+          constructor(container, data, options = {}) {
+            this.itemHeight = 35;
+            this.container = container;
+            this.content = container.querySelector(".virtual-scroll-content");
+
+            this.originalData = [...data];
+            this.data = [];
+
+            this.collapsedParents = new Set();
+
+            if (options.startCollapsed !== false) {
+              this.originalData.forEach((row) => {
+                if (row.rowType === "holding") {
+                  this.collapsedParents.add(row.parentKey);
+                }
+              });
+            }
+
+            this.visibleItems = Math.ceil(
+              container.clientHeight / this.itemHeight
+            );
+            this.cachedRows = new Map();
+            this.sortColumn = null;
+            this.sortAscending = true;
+            this.columns = getVisibleColumns(this.originalData);
+
+            this.rebuildVisibleRows();
+            this.setupScroll();
+            this.setupSorting();
+            this.render();
+
+            container.addEventListener("scroll", () => {
+              window.requestAnimationFrame(() => this.render());
+            });
+          }
+
+          setupSorting() {
+            const headers =
+              this.container.querySelectorAll(".header-row > div");
+
+            headers.forEach((header) => {
+              const columnKey = header.dataset.columnKey;
+              header.style.cursor = "pointer";
+
+              header.addEventListener("click", () => {
+                this.sort(columnKey);
+              });
+            });
+          }
+
+          getGroupedRows() {
+            const grouped = new Map();
+
+            this.originalData.forEach((row) => {
+              if (!grouped.has(row.parentKey)) {
+                grouped.set(row.parentKey, {
+                  holding: null,
+                  sources: [],
+                });
+              }
+
+              const group = grouped.get(row.parentKey);
+
+              if (row.rowType === "holding") {
+                group.holding = row;
+              } else if (row.rowType === "source") {
+                group.sources.push(row);
+              }
+            });
+
+            return [...grouped.values()].filter((group) => group.holding);
+          }
+
+          rebuildVisibleRows() {
+            let groups = this.getGroupedRows();
+
+            if (this.sortColumn) {
+              groups.sort((a, b) => {
+                return this.compareValues(
+                  a.holding[this.sortColumn],
+                  b.holding[this.sortColumn]
+                );
+              });
+            }
+
+            this.data = [];
+
+            groups.forEach((group) => {
+              this.data.push(group.holding);
+
+              if (!this.collapsedParents.has(group.holding.parentKey)) {
+                group.sources.sort((a, b) => {
+                  return Number(a.sourceSort ?? 0) - Number(b.sourceSort ?? 0);
+                });
+
+                this.data.push(...group.sources);
+              }
+            });
+
+            this.totalItems = this.data.length;
+          }
+
+          toggleParent(parentKey) {
+            if (this.collapsedParents.has(parentKey)) {
+              this.collapsedParents.delete(parentKey);
+            } else {
+              this.collapsedParents.add(parentKey);
+            }
+
+            this.refreshRows();
+          }
+
+          expandAll() {
+            this.collapsedParents.clear();
+            this.refreshRows();
+          }
+
+          collapseAll() {
+            this.collapsedParents.clear();
+
+            this.originalData.forEach((row) => {
+              if (row.rowType === "holding") {
+                this.collapsedParents.add(row.parentKey);
+              }
+            });
+
+            this.refreshRows();
+          }
+
+          refreshRows() {
+            this.cachedRows.clear();
+            this.rebuildVisibleRows();
+            this.setupScroll();
+            this.render();
+          }
+
+          sort(columnKey) {
+            this.sortAscending =
+              this.sortColumn === columnKey ? !this.sortAscending : true;
+
+            this.sortColumn = columnKey;
+
+            this.cachedRows.clear();
+            this.rebuildVisibleRows();
+            this.setupScroll();
+            this.updateHeaderSortIndicators();
+            this.render();
+          }
+
+          updateHeaderSortIndicators() {
+            const headers =
+              this.container.querySelectorAll(".header-row > div");
+
+            headers.forEach((header) => {
+              const columnKey = header.dataset.columnKey;
+              const label = COLUMN_LABELS[columnKey] || columnKey;
+
+              header.innerHTML = "";
+              header.appendChild(document.createTextNode(label));
+
+              if (columnKey === this.sortColumn) {
+                const indicator = document.createElement("span");
+                indicator.className = "sort-indicator";
+                indicator.textContent = this.sortAscending ? "▲" : "▼";
+                header.appendChild(indicator);
+              }
+            });
+          }
+
+          compareValues(valueA, valueB) {
+            const aBlank =
+              valueA === "" || valueA === null || valueA === undefined;
+            const bBlank =
+              valueB === "" || valueB === null || valueB === undefined;
+
+            if (aBlank && bBlank) return 0;
+            if (aBlank) return this.sortAscending ? 1 : -1;
+            if (bBlank) return this.sortAscending ? -1 : 1;
+
+            const numA = Number(valueA);
+            const numB = Number(valueB);
+
+            if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
+              return this.sortAscending ? numA - numB : numB - numA;
+            }
+
+            return this.sortAscending
+              ? String(valueA).localeCompare(String(valueB))
+              : String(valueB).localeCompare(String(valueA));
+          }
+
+          createRow(rowData, index) {
+            const cacheKey = `${index}_${rowData.parentKey}_${
+              rowData.rowType
+            }_${this.sortColumn}_${
+              this.sortAscending
+            }_${this.collapsedParents.has(rowData.parentKey)}`;
+
+            if (this.cachedRows.has(cacheKey)) {
+              return this.cachedRows.get(cacheKey);
+            }
+
+            const row = document.createElement("div");
+            row.className = "div-row table-grid";
+
+            if (rowData.rowType === "source") {
+              row.classList.add("source-row");
+            } else {
+              row.classList.add("holding-row");
+
+              row.addEventListener("click", () => {
+                this.toggleParent(rowData.parentKey);
+              });
+            }
+
+            this.columns.forEach((key) => {
+              const cell = document.createElement("div");
+
+              if (key === "assetCat" && rowData[key]) {
+                const badge = document.createElement("span");
+                badge.className = "asset-badge";
+                badge.textContent = formatCellValue(rowData[key], key);
+                cell.appendChild(badge);
+              } else if (rowData.rowType === "holding" && key === "ticker") {
+                const toggle = document.createElement("span");
+                toggle.className = "expand-toggle";
+                toggle.textContent = this.collapsedParents.has(
+                  rowData.parentKey
+                )
+                  ? "▸"
+                  : "▾";
+
+                cell.appendChild(toggle);
+                cell.appendChild(
+                  document.createTextNode(formatCellValue(rowData[key], key))
+                );
+              } else {
+                cell.textContent = formatCellValue(rowData[key], key);
+              }
+
+              row.appendChild(cell);
+            });
+
+            this.cachedRows.set(cacheKey, row);
+            return row;
+          }
+
+          setupScroll() {
+            this.content.style.height = `${
+              this.totalItems * this.itemHeight
+            }px`;
+          }
+
+          render() {
+            const scrollTop = this.container.scrollTop;
+            const startIndex = Math.floor(scrollTop / this.itemHeight);
+            const endIndex = Math.min(
+              startIndex + this.visibleItems + 4,
+              this.totalItems
+            );
+
+            this.content.innerHTML = "";
+
+            for (let i = startIndex; i < endIndex; i++) {
+              if (i >= 0 && i < this.data.length) {
+                const row = this.createRow(this.data[i], i);
+
+                row.style.position = "absolute";
+                row.style.top = `${(i + 0) * this.itemHeight}px`;
+                row.style.left = "0";
+                //row.style.width = "max(100%, var(--table-min-width))";
+                row.style.width = "100%";
+
+                this.content.appendChild(row);
+              }
+            }
+          }
+        }
+
+        function csvEscape(value) {
+          const str =
+            value === null || value === undefined ? "" : String(value);
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+
+
+
+        window.logHoldingRows = function logHoldingRows() {
+          const container = document.querySelector(".tbl-container");
+          const table = container && container.__virtualScroll;
+
+          if (!table) {
+            console.warn("No virtual table loaded yet. Click Show Holdings first.");
+            return;
+          }
+
+          console.table(
+            table.originalData.filter((row) => row.rowType === "holding")
+          );
+        };
+
+        function exportTableToCSV(filename) {
+          const container = document.querySelector(".tbl-container");
+          const table = container.__virtualScroll;
+
+          if (!table || !Array.isArray(table.originalData)) {
+            alert("No data to export yet. Click Show Holdings first.");
+            return;
+          }
+
+          const columns = table.columns;
+
+          // Exports all rows, including collapsed source rows.
+          // Change table.originalData to table.data if you only want visible rows.
+          const exportRows = table.originalData;
+
+          const csvRows = [
+            columns
+              .map((key) => csvEscape(COLUMN_LABELS[key] || key))
+              .join(","),
+            ...exportRows.map((rowData) => {
+              return columns
+                .map((key) => csvEscape(formatCellValue(rowData[key], key)))
+                .join(",");
+            }),
+          ];
+
+          const blob = new Blob([csvRows.join("\n")], {
+            type: "text/csv;charset=utf-8;",
+          });
+
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.setAttribute("download", filename);
+          link.style.display = "none";
+
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
+
+        function toggleSidebar() {
+          const sidebar = document.getElementById("sidebar");
+          const isMobile = window.innerWidth <= 768;
+          if (!sidebar) return;
+
+          if (isMobile) {
+            openMobileSidebar();
+          } else {
+            sidebar.classList.toggle("collapsed");
+            localStorage.setItem("portfolioSightSidebarCollapsed", sidebar.classList.contains("collapsed"));
+          }
+        }
+
+        function openMobileSidebar() {
+          const sidebar = document.getElementById("sidebar");
+          const overlay = document.getElementById("sidebarOverlay");
+          if (sidebar) sidebar.classList.add("mobile-open");
+          if (overlay) overlay.classList.add("active");
+        }
+
+        function closeMobileSidebar() {
+          const sidebar = document.getElementById("sidebar");
+          const overlay = document.getElementById("sidebarOverlay");
+          if (sidebar) sidebar.classList.remove("mobile-open");
+          if (overlay) overlay.classList.remove("active");
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+          const sidebar = document.getElementById("sidebar");
+          if (sidebar && window.innerWidth > 768 && localStorage.getItem("portfolioSightSidebarCollapsed") === "true") {
+            sidebar.classList.add("collapsed");
+          }
+        });
+
+        (function setupApexResizeObserver() {
+          if (typeof ResizeObserver === "undefined") return;
+          const mainEl = document.querySelector("main");
+          if (!mainEl) return;
+
+          const ro = new ResizeObserver(() => {
+            if (window.Apex && window.Apex._chartInstances) {
+              window.Apex._chartInstances.forEach((inst) => {
+                try {
+                  inst.chart.windowResizeHandler();
+                } catch (error) {}
+              });
+            }
+          });
+          ro.observe(mainEl);
+        })();
+
+  </script>
+</body>
+</html>

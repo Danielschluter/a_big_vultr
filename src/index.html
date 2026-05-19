@@ -1,0 +1,987 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PortfolioSight — Portfolio Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sidebar-bg:        #111827;
+    --sidebar-text:      #9CA3AF;
+    --sidebar-text-hover:#F3F4F6;
+    --bg-body:           #F3F4F6;
+    --card-bg:           #FFFFFF;
+    --text-primary:      #1F2937;
+    --text-secondary:    #6B7280;
+    --border-color:      #E5E7EB;
+    --primary-color:     #3B82F6;
+    --primary-hover:     #2563EB;
+    --success-color:     #10B981;
+    --danger-color:      #EF4444;
+    --shadow-sm:         0 1px 2px 0 rgba(0,0,0,0.05);
+    --shadow-md:         0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+    --radius:            8px;
+    --font-sans:         'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-body);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid #1F2937;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    transition: box-shadow 0.3s;
+  }
+
+  nav.scrolled { box-shadow: 0 4px 24px rgba(0,0,0,0.25); }
+
+  .brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #F3F4F6;
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .brand span { color: var(--primary-color); }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: var(--sidebar-text);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--sidebar-text-hover); }
+
+  .nav-cta {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    padding: 9px 20px;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 0.2s, transform 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-cta:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    background: var(--sidebar-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 40px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 40%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 800px; height: 500px;
+    background: radial-gradient(ellipse at center, rgba(59,130,246,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    max-width: 1100px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.3);
+    color: #93C5FD;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    padding: 5px 12px;
+    border-radius: 20px;
+    margin-bottom: 22px;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.1s forwards;
+  }
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: #3B82F6;
+    border-radius: 50%;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.1rem, 3.8vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: #F9FAFB;
+    margin-bottom: 18px;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.2s forwards;
+  }
+  .hero h1 span { color: var(--primary-color); }
+
+  .hero-sub {
+    font-size: 1rem;
+    color: var(--sidebar-text);
+    line-height: 1.75;
+    margin-bottom: 36px;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.35s forwards;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.5s forwards;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    padding: 12px 28px;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s, opacity 0.2s;
+    display: inline-block;
+    font-family: var(--font-sans);
+  }
+  .btn-primary:hover { transform: translateY(-1px); opacity: 0.92; }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    color: #D1D5DB;
+    padding: 12px 24px;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.12);
+    transition: background 0.2s, color 0.2s;
+    display: inline-block;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+  /* Mock dashboard card */
+  .hero-visual {
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.4s forwards;
+  }
+
+  .mock-card {
+    background: #1F2937;
+    border: 1px solid #374151;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+  }
+
+  .mock-header {
+    background: #111827;
+    border-bottom: 1px solid #374151;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mock-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .mock-title { font-size: 0.8rem; font-weight: 600; color: #9CA3AF; margin-left: 6px; }
+
+  .mock-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: #374151;
+    border-bottom: 1px solid #374151;
+  }
+  .mock-kpi { background: #1F2937; padding: 16px 18px; }
+  .mock-kpi-label { font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #6B7280; margin-bottom: 6px; }
+  .mock-kpi-value { font-size: 1.3rem; font-weight: 700; color: #F9FAFB; }
+  .mock-kpi-value.green { color: #10B981; }
+  .mock-kpi-value.blue  { color: #3B82F6; }
+
+  .mock-chart-area { padding: 20px; }
+  .mock-chart-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #6B7280; margin-bottom: 14px; }
+
+  .mock-line-chart { position: relative; height: 70px; }
+  .mock-line-chart svg { width: 100%; height: 100%; overflow: visible; }
+
+  .mock-legend { display: flex; gap: 16px; margin-top: 10px; }
+  .mock-legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.68rem; color: #6B7280; }
+  .mock-legend-line { width: 16px; height: 2px; border-radius: 2px; }
+
+  /* ── STATS STRIP ── */
+  .stats-strip {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    box-shadow: var(--shadow-sm);
+  }
+  .stat-item {
+    padding: 28px 24px;
+    border-right: 1px solid var(--border-color);
+    text-align: center;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num { font-size: 2rem; font-weight: 700; color: var(--primary-color); letter-spacing: -0.03em; line-height: 1; margin-bottom: 6px; }
+  .stat-label { font-size: 0.78rem; font-weight: 500; color: var(--text-secondary); }
+
+  /* ── SHARED SECTION STYLES ── */
+  section { padding: 96px 40px; }
+  .section-inner { max-width: 1100px; margin: 0 auto; }
+
+  .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--primary-color);
+    margin-bottom: 12px;
+  }
+  .section-tag::before { content: ''; width: 18px; height: 2px; background: var(--primary-color); border-radius: 2px; }
+
+  .section-title {
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+  }
+
+  .section-sub {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.75;
+    max-width: 520px;
+  }
+
+  /* ── FEATURES ── */
+  #features { background: var(--bg-body); }
+
+  .features-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: end;
+    margin-bottom: 48px;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .feature-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.25s, transform 0.25s, border-color 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary-color), #60A5FA);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+  .feature-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: #D1D5DB; }
+  .feature-card:hover::before { transform: scaleX(1); }
+
+  .feature-icon-wrap {
+    width: 42px; height: 42px;
+    background: #EFF6FF;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    color: var(--primary-color);
+  }
+  .feature-icon-wrap svg { width: 20px; height: 20px; }
+
+  .feature-title { font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+  .feature-desc { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.7; }
+
+  /* ── HOW IT WORKS ── */
+  #how-it-works {
+    background: var(--card-bg);
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin-top: 56px;
+    position: relative;
+  }
+  .how-grid::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: calc(12.5% + 10px);
+    right: calc(12.5% + 10px);
+    height: 1px;
+    background: var(--border-color);
+  }
+
+  .how-step { padding: 0 24px; text-align: center; }
+
+  .how-step-num {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 0 0 4px var(--card-bg);
+  }
+
+  .how-step-title { font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+  .how-step-desc { font-size: 0.83rem; color: var(--text-secondary); line-height: 1.7; }
+
+  /* ── FACTOR SECTION ── */
+  #factors { background: var(--bg-body); }
+
+  .factor-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .factor-list {
+    margin-top: 32px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--card-bg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .factor-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-color);
+    transition: background 0.15s;
+  }
+  .factor-row:last-child { border-bottom: none; }
+  .factor-row:hover { background: #F9FAFB; }
+
+  .factor-name { font-size: 0.85rem; font-weight: 500; color: var(--text-primary); width: 110px; flex-shrink: 0; }
+
+  .factor-track { flex: 1; height: 6px; background: var(--border-color); border-radius: 999px; overflow: hidden; }
+  .factor-fill { height: 100%; background: linear-gradient(90deg, var(--primary-color), #60A5FA); border-radius: 999px; }
+
+  .factor-val { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); width: 36px; text-align: right; }
+
+  .factor-panel { display: flex; flex-direction: column; gap: 20px; }
+
+  .info-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .info-card-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); margin-bottom: 10px; }
+  .info-card-value { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; color: var(--success-color); }
+  .info-card-sub { font-size: 0.8rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.6; }
+
+  .info-card-quote { font-size: 0.95rem; font-style: italic; color: var(--text-secondary); line-height: 1.65; border-left: 3px solid var(--primary-color); padding-left: 16px; }
+  .info-card-quote-attr { font-size: 0.78rem; font-weight: 500; color: var(--text-secondary); margin-top: 10px; font-style: normal; }
+
+  /* ── FAQ ── */
+  #faq {
+    background: var(--card-bg);
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .faq-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .faq-sidebar { position: sticky; top: 88px; }
+
+  .faq-list {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .faq-item { border-bottom: 1px solid var(--border-color); }
+  .faq-item:last-child { border-bottom: none; }
+
+  .faq-q {
+    width: 100%;
+    background: var(--card-bg);
+    border: none;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: left;
+    padding: 20px 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .faq-q:hover { background: #F9FAFB; color: var(--primary-color); }
+  .faq-item.open .faq-q { background: #EFF6FF; color: var(--primary-color); }
+
+  .faq-chevron { flex-shrink: 0; width: 18px; height: 18px; color: var(--text-secondary); transition: transform 0.3s; }
+  .faq-item.open .faq-chevron { transform: rotate(180deg); color: var(--primary-color); }
+
+  .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; background: var(--card-bg); }
+  .faq-a-inner { padding: 0 24px 20px; font-size: 0.875rem; color: var(--text-secondary); line-height: 1.8; }
+  .faq-a-inner a { color: var(--primary-color); text-decoration: none; }
+  .faq-a-inner a:hover { text-decoration: underline; }
+  .faq-item.open .faq-a { max-height: 400px; }
+
+  /* ── CTA ── */
+  #cta {
+    background: var(--sidebar-bg);
+    padding: 100px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  #cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  #cta::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 700px; height: 400px;
+    background: radial-gradient(ellipse, rgba(59,130,246,0.12) 0%, transparent 65%);
+    pointer-events: none;
+  }
+
+  .cta-inner { position: relative; z-index: 1; }
+
+  .cta-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.3);
+    color: #93C5FD;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+
+  .cta-title { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; letter-spacing: -0.03em; color: #F9FAFB; max-width: 640px; margin: 0 auto 16px; line-height: 1.15; }
+  .cta-title span { color: var(--primary-color); }
+
+  .cta-sub { font-size: 0.95rem; color: var(--sidebar-text); max-width: 440px; margin: 0 auto 40px; line-height: 1.75; }
+
+  .cta-actions { display: flex; gap: 12px; justify-content: center; align-items: center; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: #0D1521;
+    border-top: 1px solid #1F2937;
+    padding: 56px 40px 32px;
+  }
+
+  .footer-grid {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    gap: 48px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid #1F2937;
+    margin-bottom: 28px;
+  }
+
+  .footer-brand-name { font-size: 1.1rem; font-weight: 700; color: #F9FAFB; margin-bottom: 12px; }
+  .footer-brand-name span { color: var(--primary-color); }
+  .footer-brand-desc { font-size: 0.83rem; color: var(--sidebar-text); line-height: 1.7; max-width: 240px; }
+
+  .footer-col h4 { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #4B5563; margin-bottom: 16px; }
+  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .footer-col a { font-size: 0.83rem; color: var(--sidebar-text); text-decoration: none; transition: color 0.2s; }
+  .footer-col a:hover { color: #F9FAFB; }
+
+  .footer-bottom { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; font-size: 0.75rem; color: #4B5563; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1024px) {
+    .hero-inner { grid-template-columns: 1fr; text-align: center; gap: 48px; }
+    .hero-sub { margin-left: auto; margin-right: auto; }
+    .hero-actions { justify-content: center; }
+    .features-header { grid-template-columns: 1fr; gap: 16px; }
+    .features-grid { grid-template-columns: 1fr 1fr; }
+    .how-grid { grid-template-columns: 1fr 1fr; }
+    .how-grid::before { display: none; }
+    .factor-inner { grid-template-columns: 1fr; gap: 40px; }
+    .faq-layout { grid-template-columns: 1fr; gap: 40px; }
+    .faq-sidebar { position: static; }
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
+    nav { padding: 0 24px; }
+    .nav-links { display: none; }
+  }
+
+  @media (max-width: 640px) {
+    section { padding: 64px 24px; }
+    .features-grid { grid-template-columns: 1fr; }
+    .how-grid { grid-template-columns: 1fr; }
+    .stats-strip { grid-template-columns: 1fr 1fr; }
+    .cta-actions { flex-direction: column; }
+    .footer-grid { grid-template-columns: 1fr; }
+    .hero { padding: 80px 24px 60px; }
+    nav { padding: 0 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <a href="/" class="brand">Portfolio<span>Sight</span></a>
+  <ul class="nav-links">
+      <li><a href="pd_public_fixed.html">Portfolio Drilldown</a></li>
+    <li><a href="pd_public_fixed.html">Features</a></li>
+    <li><a href="pd_public_fixed.html">How It Works</a></li>
+    <li><a href="pd_public_fixed.html">Factor Analysis</a></li>
+    <li><a href="pd_public_fixed.html">FAQ</a></li>
+  </ul>
+  <a href="pd_public_fixed.html" class="nav-cta">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    Get Early Access
+  </a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-badge">Now in Early Access</div>
+      <h1>Institutional analytics for your <span>personal portfolio</span></h1>
+      <p class="hero-sub">Factor models, fund look-through, time-weighted returns, and risk decomposition — the same tools used by professional investment managers, built for self-directed investors.</p>
+      <div class="hero-actions">
+        <a href="pd_public_fixed.html" class="btn-primary">Get Early Access</a>
+        <a href="pd_public_fixed.html" class="btn-secondary">Explore Features</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="mock-card">
+        <div class="mock-header">
+          <div class="mock-dot" style="background:#EF4444"></div>
+          <div class="mock-dot" style="background:#F59E0B"></div>
+          <div class="mock-dot" style="background:#10B981"></div>
+          <span class="mock-title">Dashboard · Account 9744</span>
+        </div>
+        <div class="mock-kpis">
+          <div class="mock-kpi">
+            <div class="mock-kpi-label">Portfolio CAGR</div>
+            <div class="mock-kpi-value green">+14.2%</div>
+          </div>
+          <div class="mock-kpi">
+            <div class="mock-kpi-label">Sharpe Ratio</div>
+            <div class="mock-kpi-value blue">1.38</div>
+          </div>
+          <div class="mock-kpi">
+            <div class="mock-kpi-label">Beta</div>
+            <div class="mock-kpi-value">0.91</div>
+          </div>
+        </div>
+        <div class="mock-chart-area">
+          <div class="mock-chart-label">Portfolio vs. Benchmark — Growth of $10,000</div>
+          <div class="mock-line-chart">
+            <svg viewBox="0 0 300 70" preserveAspectRatio="none">
+              <polyline points="0,60 30,52 60,44 90,48 120,32 150,24 180,34 210,18 240,10 270,14 300,7"
+                fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="0,60 30,56 60,52 90,55 120,44 150,42 180,46 210,38 240,34 270,37 300,32"
+                fill="none" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="4,3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="mock-legend">
+            <div class="mock-legend-item"><div class="mock-legend-line" style="background:#3B82F6"></div> Portfolio</div>
+            <div class="mock-legend-item"><div class="mock-legend-line" style="background:#9CA3AF"></div> Benchmark</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<div class="stats-strip reveal">
+  <div class="stat-item">
+    <div class="stat-num">5</div>
+    <div class="stat-label">Factor Risk Model</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">TWR</div>
+    <div class="stat-label">Time-Weighted Returns</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">SEC</div>
+    <div class="stat-label">NPORT Look-Through</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">Live</div>
+    <div class="stat-label">Real-Time Prices</div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-inner">
+    <div class="features-header">
+      <div>
+        <p class="section-tag">Platform Capabilities</p>
+        <h2 class="section-title">Everything you need to understand your portfolio</h2>
+      </div>
+      <p class="section-sub">Most tools show you what happened. PortfolioSight shows you <em>why</em> — decomposing performance into factors, holdings, and benchmarks so you can invest with clarity.</p>
+    </div>
+    <div class="features-grid">
+
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        </div>
+        <h3 class="feature-title">Performance Attribution</h3>
+        <p class="feature-desc">Daily time-weighted returns calculated from your actual transaction history. Benchmark against SPTM and track alpha month by month.</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4v16h18"/></svg>
+        </div>
+        <h3 class="feature-title">Factor Analysis</h3>
+        <p class="feature-desc">Five-factor Fama-French regression — Market, Size, Value, Momentum, and Rates — reveals exactly what's driving your returns and your risk.</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <h3 class="feature-title">Fund Look-Through</h3>
+        <p class="feature-desc">Using SEC NPORT filings, PortfolioSight drills through your ETFs and mutual funds to show the true underlying holdings — no more black boxes.</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+        </div>
+        <h3 class="feature-title">Sector Allocation</h3>
+        <p class="feature-desc">Visual comparison of your true sector exposure versus a total market benchmark. Spot your tilts instantly, even through fund wrappers.</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3 class="feature-title">Risk Decomposition</h3>
+        <p class="feature-desc">Total portfolio variance split into systematic and unsystematic components. Understand how much risk is market exposure versus stock-specific bets.</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        </div>
+        <h3 class="feature-title">Transaction Management</h3>
+        <p class="feature-desc">Import via CSV or log trades manually. Every buy, sell, dividend, and deposit is tracked and reflected in live holdings and performance calculations.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works">
+  <div class="section-inner">
+    <p class="section-tag">Getting Started</p>
+    <h2 class="section-title">Up and running in minutes</h2>
+    <div class="how-grid">
+      <div class="how-step reveal">
+        <div class="how-step-num">1</div>
+        <h3 class="how-step-title">Sign In Securely</h3>
+        <p class="how-step-desc">Your account is secured via Google Sign-In. No passwords to manage. Your data is always private and isolated to your account only.</p>
+      </div>
+      <div class="how-step reveal">
+        <div class="how-step-num">2</div>
+        <h3 class="how-step-title">Import Transactions</h3>
+        <p class="how-step-desc">Upload a CSV export from your broker or enter trades manually. Supports buys, sells, dividends, deposits, and withdrawals.</p>
+      </div>
+      <div class="how-step reveal">
+        <div class="how-step-num">3</div>
+        <h3 class="how-step-title">Set Your Benchmark</h3>
+        <p class="how-step-desc">Choose a date range and benchmark. PortfolioSight calculates daily and monthly returns, alpha, CAGR, Sharpe ratio, and Beta automatically.</p>
+      </div>
+      <div class="how-step reveal">
+        <div class="how-step-num">4</div>
+        <h3 class="how-step-title">Explore Analytics</h3>
+        <p class="how-step-desc">Dive into factor loadings, sector allocation, risk decomposition, and fund look-through. Everything updates in real time as prices move.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FACTOR SECTION -->
+<section id="factors">
+  <div class="section-inner">
+    <div class="factor-inner">
+      <div class="reveal">
+        <p class="section-tag">Factor Intelligence</p>
+        <h2 class="section-title">Understand the why behind your returns</h2>
+        <p class="section-sub" style="margin-top:12px;">Academic research shows that most portfolio returns can be explained by exposure to known risk factors. PortfolioSight runs a live five-factor regression each month so you always know your true exposures.</p>
+        <div class="factor-list">
+          <div class="factor-row"><span class="factor-name">Market Beta</span><div class="factor-track"><div class="factor-fill" style="width:88%"></div></div><span class="factor-val">0.88</span></div>
+          <div class="factor-row"><span class="factor-name">Size (SMB)</span><div class="factor-track"><div class="factor-fill" style="width:34%"></div></div><span class="factor-val">0.34</span></div>
+          <div class="factor-row"><span class="factor-name">Value (HML)</span><div class="factor-track"><div class="factor-fill" style="width:12%"></div></div><span class="factor-val">0.12</span></div>
+          <div class="factor-row"><span class="factor-name">Momentum</span><div class="factor-track"><div class="factor-fill" style="width:52%"></div></div><span class="factor-val">0.52</span></div>
+          <div class="factor-row"><span class="factor-name">Term Rates</span><div class="factor-track"><div class="factor-fill" style="width:8%"></div></div><span class="factor-val">0.08</span></div>
+        </div>
+      </div>
+      <div class="factor-panel reveal">
+        <div class="info-card">
+          <div class="info-card-label">Sample Monthly Alpha</div>
+          <div class="info-card-value">+0.18%</div>
+          <div class="info-card-sub">Returns unexplained by factor exposures — your true skill premium, isolated from market risk.</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label" style="margin-bottom:14px;">Why it matters</div>
+          <p class="info-card-quote">"Know what you own, and know why you own it."</p>
+          <p class="info-card-quote-attr">— Peter Lynch</p>
+        </div>
+        <div class="info-card" style="background:#EFF6FF; border-color:#BFDBFE;">
+          <div class="info-card-label" style="color:var(--primary-color);">Nobel Prize Foundation</div>
+          <p style="font-size:0.85rem; color:#1E40AF; line-height:1.7;">The Fama-French model, recognized with the 2013 Nobel Prize in Economics, forms the backbone of PortfolioSight's factor regression engine.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="section-inner">
+    <div class="faq-layout">
+      <div class="faq-sidebar reveal">
+        <p class="section-tag">FAQ</p>
+        <h2 class="section-title">Common questions</h2>
+        <p class="section-sub" style="margin-top:14px;">Can't find what you're looking for? <a href="mailto:hello@portfoliosight.com" style="color:var(--primary-color); text-decoration:none; font-weight:500;">Send us a message.</a></p>
+      </div>
+      <div class="faq-list reveal">
+
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">How does PortfolioSight calculate portfolio performance?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="faq-a"><div class="faq-a-inner">PortfolioSight uses the <strong>Time-Weighted Return (TWR)</strong> method — the same standard used by institutional investment managers. Each day's holding period return is calculated, accounting for cash flows (deposits, withdrawals, dividends) so your performance reflects investment skill, not the timing of contributions.</div></div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">What is Fama-French factor analysis and why does it matter?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="faq-a"><div class="faq-a-inner">The Fama-French model is a Nobel Prize-winning framework that explains investment returns through exposure to five systematic risk factors: Market risk, Size (small vs. large cap), Value (cheap vs. expensive stocks), Momentum, and Interest Rate sensitivity. PortfolioSight reveals whether your returns come from genuine skill (alpha) or from taking known, compensated risks.</div></div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">What is "fund look-through" and how does it work?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="faq-a"><div class="faq-a-inner">When you hold an ETF or mutual fund, you own a wrapper — not the individual stocks. PortfolioSight fetches each fund's official <strong>SEC NPORT filing</strong> (required quarterly disclosures) and maps every underlying holding back to a real stock, weighted by your allocation. This lets you see your true exposure to any company or sector, even through fund layers.</div></div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">Which brokers and file formats are supported?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="faq-a"><div class="faq-a-inner">PortfolioSight accepts any CSV file with transaction data (date, type, ticker, shares, price, amount). Most major brokers — Fidelity, Schwab, Vanguard, TD Ameritrade, and others — offer CSV exports from their transaction history pages. You can also enter transactions manually through the built-in form.</div></div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">How is my financial data kept private and secure?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="faq-a"><div class="faq-a-inner">PortfolioSight uses Google Sign-In for authentication — we never store passwords. All portfolio data is strictly scoped to your Google user ID and is never visible to other users. Data is stored in a private PostgreSQL database. We do not sell, share, or use your financial data for any purpose beyond running your analytics.</div></div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">Can I track multiple brokerage accounts?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="faq-a"><div class="faq-a-inner">Yes. Each transaction is tagged with an account number, and the dashboard lets you switch between accounts or analyze them individually. This is useful if you maintain separate taxable and retirement accounts with different investment strategies.</div></div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">Is PortfolioSight free to use?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="faq-a"><div class="faq-a-inner">PortfolioSight is currently in early access. We're inviting a limited number of investors to test the platform and provide feedback before our full launch. Early access users will receive founder pricing at launch. <a href="pd_public_fixed.html">Request access here</a> to join the waitlist.</div></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-inner">
+    <div class="cta-badge">Limited Early Access</div>
+    <h2 class="cta-title reveal">Take the guesswork out of your <span>portfolio</span></h2>
+    <p class="cta-sub reveal">Join the waitlist. We're onboarding a limited number of investors in our first cohort.</p>
+    <div class="cta-actions reveal">
+      <a href="mailto:hello@portfoliosight.com" class="btn-primary">Request Early Access</a>
+      <a href="pd_public_fixed.html" class="btn-secondary">Read the FAQ</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand-name">Portfolio<span>Sight</span></div>
+      <p class="footer-brand-desc">Institutional portfolio intelligence for the self-directed investor.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="pd_public_fixed.html">Features</a></li>
+        <li><a href="pd_public_fixed.html">How It Works</a></li>
+        <li><a href="pd_public_fixed.html">Factor Analysis</a></li>
+        <li><a href="pd_public_fixed.html">FAQ</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <ul>
+        <li><a href="pd_public_fixed.html">About</a></li>
+        <li><a href="pd_public_fixed.html">Blog</a></li>
+        <li><a href="pd_public_fixed.html">Contact</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="pd_public_fixed.html">Privacy Policy</a></li>
+        <li><a href="pd_public_fixed.html">Terms of Service</a></li>
+        <li><a href="pd_public_fixed.html">Disclaimer</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 PortfolioSight. All rights reserved.</span>
+    <span>Not financial advice. For informational purposes only.</span>
+  </div>
+</footer>
+
+<script>
+  const nav = document.getElementById('main-nav');
+  window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 40));
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  function toggleFaq(btn) {
+    const item = btn.parentElement;
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+  }
+</script>
+</body>
+</html>
