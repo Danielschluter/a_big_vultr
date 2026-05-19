@@ -4,119 +4,187 @@ require 'db.php';
 $message = '';
 $messageType = '';
 $uploaded_file = null;
+$preview = false;
+$preview_headers = [];
+$preview_clean_headers = [];
+$preview_rows = [];
+$inferred_types = [];
+$selected_types = [];
+$preview_file = '';
+$original_filename = '';
+$table_name = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
-    $table_name = preg_replace('/[^a-zA-Z0-9_]/', '', $_POST['table_name'] ?? 'imported_data');
-    
-    if (empty($table_name)) {
+$valid_column_types = [
+    'TEXT' => 'TEXT',
+    'VARCHAR(255)' => 'VARCHAR(255)',
+    'VARCHAR(100)' => 'VARCHAR(100)',
+    'INTEGER' => 'INTEGER',
+    'BIGINT' => 'BIGINT',
+    'NUMERIC' => 'NUMERIC',
+    'DECIMAL(15,2)' => 'DECIMAL(15,2)',
+    'REAL' => 'REAL',
+    'DATE' => 'DATE',
+    'TIMESTAMP' => 'TIMESTAMP',
+    'BOOLEAN' => 'BOOLEAN',
+];
+
+function sanitize_table_name($name) {
+    return preg_replace('/[^a-zA-Z0-9_]/', '', trim($name));
+}
+
+function sanitize_column_names(array $headers) {
+    $cleaned = [];
+    $counts = [];
+
+    foreach ($headers as $header) {
+        $name = preg_replace('/[^a-zA-Z0-9_]/', '_', trim($header));
+        if ($name === '') {
+            $name = 'column';
+        }
+
+        if (isset($counts[$name])) {
+            $counts[$name]++;
+            $name .= '_' . $counts[$name];
+        } else {
+            $counts[$name] = 0;
+        }
+
+        $cleaned[] = $name;
+    }
+
+    return $cleaned;
+}
+
+function parse_csv_file(string $path): array {
+    if (!is_readable($path)) {
+        throw new Exception('Unable to read uploaded CSV file.');
+    }
+
+    $headers = [];
+    $rows = [];
+    if (($handle = fopen($path, 'r')) !== false) {
+        $rowIndex = 0;
+        while (($data = fgetcsv($handle, 0, ',')) !== false) {
+            if ($rowIndex === 0) {
+                if (isset($data[0])) {
+                    $data[0] = preg_replace('/^\xEF\xBB\xBF/', '', $data[0]);
+                }
+                $headers = $data;
+            } else {
+                $rows[] = $data;
+            }
+            $rowIndex++;
+        }
+        fclose($handle);
+    }
+
+    return [$headers, $rows];
+}
+
+function infer_column_type(array $rows, int $index): string {
+    $all_numeric = true;
+    $all_integer = true;
+    $all_boolean = true;
+
+    $sample_rows = array_slice($rows, 0, min(10, count($rows)));
+
+    foreach ($sample_rows as $row) {
+        $value = trim($row[$index] ?? '');
+        if ($value === '') {
+            continue;
+        }
+
+        $lower = strtolower($value);
+        $is_boolean = in_array($lower, ['0', '1', 'true', 'false', 'yes', 'no'], true);
+        if (!$is_boolean) {
+            $all_boolean = false;
+        }
+
+        if (!is_numeric($value)) {
+            $all_numeric = false;
+            $all_integer = false;
+        } elseif (strpos($value, '.') !== false) {
+            $all_integer = false;
+        }
+    }
+
+    if ($all_boolean && !$all_numeric) {
+        return 'BOOLEAN';
+    }
+
+    if ($all_numeric) {
+        return $all_integer ? 'INTEGER' : 'NUMERIC';
+    }
+
+    return 'TEXT';
+}
+
+function is_valid_preview_file(string $path): bool {
+    $realPath = realpath($path);
+    if ($realPath === false) {
+        return false;
+    }
+
+    $tempDir = realpath(sys_get_temp_dir());
+    if ($tempDir === false) {
+        return false;
+    }
+
+    return str_starts_with($realPath, $tempDir . DIRECTORY_SEPARATOR) && str_contains(basename($realPath), 'csv_import_');
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $table_name = sanitize_table_name($_POST['table_name'] ?? '');
+    if ($table_name === '') {
         $table_name = 'imported_data';
     }
-    
-    $file = $_FILES['csv_file'];
-    
-    // Validate file upload
-    if ($file['error'] !== UPLOAD_ERR_OK) {
-        $message = 'File upload error: ' . $file['error'];
-        $messageType = 'error';
-    } elseif ($file['type'] !== 'text/csv' && pathinfo($file['name'], PATHINFO_EXTENSION) !== 'csv') {
-        $message = 'Please upload a valid CSV file';
-        $messageType = 'error';
-    } else {
+
+    $action = $_POST['action'] ?? 'preview';
+
+    if ($action === 'insert' && !empty($_POST['preview_file'])) {
         try {
-            $pdo = get_db();
-            $rows = [];
-            $headers = [];
-            
-            // Read CSV file
-            if (($handle = fopen($file['tmp_name'], 'r')) !== false) {
-                $row_num = 0;
-                while (($data = fgetcsv($handle, 1000, ',')) !== false) {
-                    if ($row_num === 0) {
-                        $headers = $data;
-                    } else {
-                        $rows[] = $data;
-                    }
-                    $row_num++;
-                }
-                fclose($handle);
+            $preview_file = $_POST['preview_file'];
+            if (!is_valid_preview_file($preview_file)) {
+                throw new Exception('Invalid temporary CSV file. Please upload again.');
             }
-            
+
+            [$headers, $rows] = parse_csv_file($preview_file);
             if (empty($headers)) {
                 throw new Exception('CSV file is empty');
             }
-            
             if (empty($rows)) {
                 throw new Exception('CSV file has no data rows');
             }
-            
-            // Sanitize column names
-            $clean_headers = array_map(function($header) {
-                return preg_replace('/[^a-zA-Z0-9_]/', '_', trim($header));
-            }, $headers);
-            
-            // Infer column types from first few rows
-            $types = [];
-            foreach ($clean_headers as $idx => $header) {
-                $types[$header] = 'TEXT'; // Default to TEXT
-                
-                // Check first 10 rows to infer type
-                $sample_rows = array_slice($rows, 0, min(10, count($rows)));
-                $all_numeric = true;
-                $all_integer = true;
-                
-                foreach ($sample_rows as $row) {
-                    $value = trim($row[$idx] ?? '');
-                    if ($value === '') continue;
-                    
-                    if (!is_numeric($value)) {
-                        $all_numeric = false;
-                        $all_integer = false;
-                    } elseif (strpos($value, '.') !== false) {
-                        // Contains a decimal point, so it's not an integer
-                        $all_integer = false;
-                    }
-                }
-                
-                if ($all_numeric) {
-                    $types[$header] = $all_integer ? 'INTEGER' : 'DECIMAL(15,2)';
-                }
+
+            $clean_headers = sanitize_column_names($headers);
+            $selected_types = [];
+            foreach ($clean_headers as $header) {
+                $type = $_POST['column_types'][$header] ?? 'TEXT';
+                $selected_types[$header] = array_key_exists($type, $valid_column_types) ? $type : 'TEXT';
             }
-            
-            // Check if table exists
-            $table_exists_query = "
-                SELECT EXISTS (
-                    SELECT FROM information_schema.tables 
-                    WHERE table_name = ?
-                )
-            ";
+
+            $pdo = get_db();
+            $table_exists_query = "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = ?)";
             $stmt = $pdo->prepare($table_exists_query);
             $stmt->execute([$table_name]);
             $table_exists = $stmt->fetchColumn();
-            
-            // Create table if it doesn't exist
+
             if (!$table_exists) {
                 $create_sql = "CREATE TABLE $table_name (id SERIAL PRIMARY KEY";
                 foreach ($clean_headers as $header) {
-                    $create_sql .= ", \"$header\" " . $types[$header];
+                    $create_sql .= ", \"$header\" " . $selected_types[$header];
                 }
                 $create_sql .= ")";
-                
                 $pdo->exec($create_sql);
                 $message = "Table '$table_name' created successfully. ";
             } else {
                 $message = "Inserting data into existing table '$table_name'. ";
             }
-            
-            // Insert data
-            $insert_sql = "INSERT INTO $table_name (";
-            $insert_sql .= implode(', ', array_map(fn($h) => "\"$h\"", $clean_headers));
-            $insert_sql .= ") VALUES (";
-            $insert_sql .= implode(', ', array_fill(0, count($clean_headers), '?'));
-            $insert_sql .= ")";
-            
+
+            $insert_sql = "INSERT INTO $table_name (" . implode(', ', array_map(fn($h) => "\"$h\"", $clean_headers)) . ") VALUES (" . implode(', ', array_fill(0, count($clean_headers), '?')) . ")";
             $stmt = $pdo->prepare($insert_sql);
-            
             $inserted = 0;
+
             foreach ($rows as $row) {
                 $values = [];
                 foreach ($clean_headers as $idx => $header) {
@@ -126,19 +194,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
                 $stmt->execute($values);
                 $inserted++;
             }
-            
+
             $message .= "Successfully inserted $inserted rows into '$table_name'.";
             $messageType = 'success';
             $uploaded_file = [
-                'name' => htmlspecialchars($file['name']),
+                'name' => htmlspecialchars($_POST['original_filename'] ?? 'CSV file'),
                 'table' => htmlspecialchars($table_name),
                 'rows' => $inserted,
-                'headers' => $clean_headers
+                'headers' => $clean_headers,
             ];
-            
+            unlink($preview_file);
+            $preview = false;
         } catch (Exception $e) {
             $message = 'Error: ' . htmlspecialchars($e->getMessage());
             $messageType = 'error';
+
+            if (!empty($preview_file) && is_valid_preview_file($preview_file)) {
+                [$preview_headers, $preview_rows] = parse_csv_file($preview_file);
+                $preview_clean_headers = sanitize_column_names($preview_headers);
+                $preview = true;
+            }
+        }
+    } elseif ($action === 'preview' && isset($_FILES['csv_file'])) {
+        $file = $_FILES['csv_file'];
+        $original_filename = $file['name'];
+
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            $message = 'File upload error: ' . $file['error'];
+            $messageType = 'error';
+        } elseif ($file['type'] !== 'text/csv' && pathinfo($file['name'], PATHINFO_EXTENSION) !== 'csv') {
+            $message = 'Please upload a valid CSV file';
+            $messageType = 'error';
+        } else {
+            try {
+                [$headers, $rows] = parse_csv_file($file['tmp_name']);
+                if (empty($headers)) {
+                    throw new Exception('CSV file is empty');
+                }
+                if (empty($rows)) {
+                    throw new Exception('CSV file has no data rows');
+                }
+
+                $preview_headers = $headers;
+                $preview_rows = array_slice($rows, 0, 5);
+                $preview_clean_headers = sanitize_column_names($headers);
+                foreach ($preview_clean_headers as $idx => $header) {
+                    $inferred_types[$header] = infer_column_type($rows, $idx);
+                }
+                $selected_types = $inferred_types;
+
+                $tempPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'csv_import_' . bin2hex(random_bytes(16)) . '.csv';
+                if (!move_uploaded_file($file['tmp_name'], $tempPath)) {
+                    if (!copy($file['tmp_name'], $tempPath)) {
+                        throw new Exception('Unable to preserve uploaded CSV file for preview.');
+                    }
+                }
+
+                $preview = true;
+                $preview_file = $tempPath;
+            } catch (Exception $e) {
+                $message = 'Error: ' . htmlspecialchars($e->getMessage());
+                $messageType = 'error';
+            }
         }
     }
 }
@@ -199,7 +316,9 @@ try {
             font-size: 14px;
         }
         .content {
-            padding: 30px;
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: 600px;
         }
         .alert {
             padding: 15px 20px;
@@ -317,6 +436,42 @@ try {
             font-weight: 600;
             color: #333;
         }
+        .preview-section {
+            background: #f4f6ff;
+            border: 1px solid #d7d9f8;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        .preview-table th,
+        .preview-table td {
+            padding: 10px;
+            border: 1px solid #e2e5f0;
+            text-align: left;
+        }
+        .preview-table th {
+            background: #eef1ff;
+            color: #333;
+        }
+        .column-type-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .column-type-item select {
+            width: 100%;
+        }
+        .preview-note {
+            color: #555;
+            font-size: 13px;
+            margin-top: 10px;
+        }
         .tables-section {
             margin-top: 30px;
             padding-top: 30px;
@@ -373,9 +528,10 @@ try {
         <?php endif; ?>
         
         <form method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="action" value="preview">
           <div class="form-group">
             <label>Table Name (optional)</label>
-            <input type="text" name="table_name" placeholder="Leave blank for 'imported_data'" value="">
+            <input type="text" name="table_name" placeholder="Leave blank for 'imported_data'" value="<?php echo htmlspecialchars($table_name); ?>">
           </div>
           
           <div class="form-group">
@@ -389,8 +545,64 @@ try {
             </label>
           </div>
           
-          <button type="submit">Import CSV</button>
+          <button type="submit">Upload & Preview</button>
         </form>
+        
+        <?php if ($preview): ?>
+            <div class="preview-section">
+              <h3>🔎 CSV Preview</h3>
+              <p class="preview-note">Review the first rows and select the SQL column types before importing.</p>
+              <form method="POST">
+                <input type="hidden" name="action" value="insert">
+                <input type="hidden" name="preview_file" value="<?php echo htmlspecialchars($preview_file); ?>">
+                <input type="hidden" name="table_name" value="<?php echo htmlspecialchars($table_name); ?>">
+                <input type="hidden" name="original_filename" value="<?php echo htmlspecialchars($original_filename); ?>">
+
+                <div class="form-group">
+                  <label>Choose Column Types</label>
+                  <div class="column-type-grid">
+                    <?php foreach ($preview_clean_headers as $idx => $header): ?>
+                      <div class="column-type-item">
+                        <label><?php echo htmlspecialchars($preview_headers[$idx] ?? $header); ?></label>
+                        <select name="column_types[<?php echo htmlspecialchars($header); ?>]">
+                          <?php foreach ($valid_column_types as $type_key => $type_label): ?>
+                            <?php $selectedType = $selected_types[$header] ?? $inferred_types[$header] ?? 'TEXT'; ?>
+                            <option value="<?php echo htmlspecialchars($type_key); ?>" <?php echo $selectedType === $type_key ? 'selected' : ''; ?>><?php echo htmlspecialchars($type_label); ?></option>
+                          <?php endforeach; ?>
+                        </select>
+                      </div>
+                    <?php endforeach; ?>
+                  </div>
+                </div>
+
+                <?php if (!empty($preview_rows)): ?>
+                  <div class="form-group">
+                    <label>Preview Rows</label>
+                    <table class="preview-table">
+                      <thead>
+                        <tr>
+                          <?php foreach ($preview_headers as $header): ?>
+                            <th><?php echo htmlspecialchars($header); ?></th>
+                          <?php endforeach; ?>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <?php foreach ($preview_rows as $row): ?>
+                          <tr>
+                            <?php foreach ($row as $cell): ?>
+                              <td><?php echo htmlspecialchars($cell); ?></td>
+                            <?php endforeach; ?>
+                          </tr>
+                        <?php endforeach; ?>
+                      </tbody>
+                    </table>
+                  </div>
+                <?php endif; ?>
+
+                <button type="submit">Create Table & Import Rows</button>
+              </form>
+            </div>
+        <?php endif; ?>
         
         <?php if ($uploaded_file): ?>
             <div class="result">
